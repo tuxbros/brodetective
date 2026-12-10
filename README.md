@@ -3,6 +3,8 @@
 A small, offline detective story game for learning German (Deutsch), from A2 to B1.
 Part of the Bro Collection by Tux Bros.
 
+![Game screenshot](art/1.2/winter5.jpg)
+
 Follow Jonas, a young detective who trains at the gym, through picture stories
 written in real German:
 
