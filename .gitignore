@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Build output
+*.deb
+dist/
+build/
+
+# Editor and temp files
+*~
+*.swp
+*.tmp
+.DS_Store

@@ -1,0 +1,746 @@
+{
+  "id": "ep4",
+  "title_de": "Die Stimme am Telefon",
+  "title_en": "The Voice on the Phone",
+  "level": "A2",
+  "season": "fruehling",
+  "finish_en": "Jonas heard the clues in Karin's message, Lena got her grandma's book back, and the market now has a stall with doughnuts and pancakes.",
+  "steps": [
+    {
+      "type": "scene",
+      "id": "vo1",
+      "title_de": "Mein Rezeptbuch",
+      "title_en": "My recipe book",
+      "de": "Es ist Samstag. Ich stehe auf dem Markt, an meinem Stand. Neben mir verkauft Karin normalerweise ihre Krapfen. Aber heute ist ihr Stand leer.\n\nAuf meinem Tisch liegt mein rotes Rezeptbuch. Es ist von meiner Oma. Darin ist das Rezept für meine Palatschinken.\n\nKurz vor sechs kommt ein Kunde. Ich helfe ihm zwei Minuten. Dann schaue ich auf den Tisch. Das Buch ist weg! Auf dem Tisch liegt nur weißer Zucker.",
+      "en": "It is Saturday. I am standing at the market, at my stall. Next to me Karin usually sells her doughnuts. But today her stall is empty.\n\nMy red recipe book is lying on my table. It is from my grandma. Inside is the recipe for my pancakes.\n\nJust before six a customer comes. I help him for two minutes. Then I look at the table. The book is gone! Only white sugar is lying on the table.",
+      "words": [
+        [
+          "der Stand",
+          "stall",
+          "stánok"
+        ],
+        [
+          "normalerweise",
+          "usually",
+          "zvyčajne"
+        ],
+        [
+          "der Krapfen (Austrian)",
+          "doughnut",
+          "šiška"
+        ],
+        [
+          "leer",
+          "empty",
+          "prázdny"
+        ],
+        [
+          "die Oma",
+          "grandma",
+          "babka"
+        ],
+        [
+          "kurz vor sechs",
+          "just before six",
+          "krátko pred šiestou"
+        ],
+        [
+          "der Kunde",
+          "customer",
+          "zákazník"
+        ],
+        [
+          "der Zucker",
+          "sugar",
+          "cukor"
+        ]
+      ],
+      "note_en": "verb second: Neben mir verkauft Karin ...; liegen (lying flat) vs. stehen (standing); Dative after an/auf for place: an meinem Stand, auf dem Tisch",
+      "image": "voice1.jpg",
+      "audio": "ep4/s1-lena.ogg"
+    },
+    {
+      "type": "scene",
+      "id": "vo2",
+      "title_de": "Die Nachricht",
+      "title_en": "The message",
+      "de": "Kurz nach sechs klingelt mein Handy. Eine neue Nachricht. Es ist Karin. Ich höre ihre Stimme:\n\nKarin sagt: „Hallo Lena, hier ist Karin. Ich bin krank. Ich liege zu Hause im Bett. Ich komme heute nicht zum Markt. Tut mir leid. Bis morgen.“\n\nKarin ist krank? Gestern war sie noch fit. Ich höre die Nachricht noch einmal. Im Hintergrund sind viele Geräusche.",
+      "en": "Just after six my phone rings. A new message. It is Karin. I hear her voice:\n\nKarin says: “Hello Lena, it's Karin. I'm ill. I'm lying in bed at home. I'm not coming to the market today. Sorry. See you tomorrow.”\n\nKarin is ill? Yesterday she was still fit. I listen to the message once more. There are lots of sounds in the background.",
+      "words": [
+        [
+          "die Nachricht",
+          "message",
+          "správa"
+        ],
+        [
+          "die Stimme",
+          "voice",
+          "hlas"
+        ],
+        [
+          "das Geräusch (die Geräusche)",
+          "sounds, noises",
+          "zvuky"
+        ],
+        [
+          "klingeln",
+          "to ring",
+          "zvoniť"
+        ],
+        [
+          "das Handy",
+          "mobile phone",
+          "mobil"
+        ],
+        [
+          "Tut mir leid.",
+          "Sorry.",
+          "Prepáč."
+        ],
+        [
+          "noch einmal",
+          "once more",
+          "ešte raz"
+        ],
+        [
+          "der Hintergrund",
+          "background",
+          "pozadie"
+        ]
+      ],
+      "note_en": "time phrase first, then the verb: Kurz nach sechs klingelt ...; zu Hause = at home (nach Hause = going home); Präteritum war: Gestern war sie noch fit",
+      "image": "voice2.jpg",
+      "voicemail": "ep4/voicemail.ogg"
+    },
+    {
+      "type": "listen",
+      "id": "g1",
+      "reward": 15,
+      "title_en": "Click what you hear",
+      "intro_en": "Play the sound from Karin's message, then pick what you heard.",
+      "items": [
+        {
+          "q_de": "Wie oft schlagen die Glocken?",
+          "q_en": "How often do the bells strike?",
+          "audio": "ep4/vm-bells.ogg",
+          "options": [
+            "drei Mal",
+            "sechs Mal",
+            "neun Mal"
+          ],
+          "answer": 1
+        },
+        {
+          "q_de": "Welches Fahrzeug hörst du?",
+          "q_en": "Which vehicle do you hear?",
+          "audio": "ep4/vm-tram.ogg",
+          "options": [
+            "Bim",
+            "Bus",
+            "Zug"
+          ],
+          "answer": 0
+        },
+        {
+          "q_de": "Was bestellt der Mann am Würstelstand?",
+          "q_en": "What does the man order at the sausage stand?",
+          "audio": "ep4/vm-vendor1.ogg",
+          "options": [
+            "Frankfurter mit Brot",
+            "Käsekrainer mit Senf",
+            "Burenwurst mit Ketchup"
+          ],
+          "answer": 1
+        },
+        {
+          "q_de": "Welchen Namen ruft der Verkäufer?",
+          "q_en": "Which name does the seller call?",
+          "audio": "ep4/vm-vendor2.ogg",
+          "options": [
+            "Karin",
+            "Lena",
+            "Max"
+          ],
+          "answer": 0
+        },
+        {
+          "q_de": "Was hörst du durch die offene Tür?",
+          "q_en": "What do you hear through the open door?",
+          "audio": "ep4/vm-gym.ogg",
+          "options": [
+            "Glocken",
+            "Hund",
+            "Hantel und Durchsage"
+          ],
+          "answer": 2
+        },
+        {
+          "q_de": "In wie vielen Minuten schließt das Studio?",
+          "q_en": "In how many minutes does the gym close?",
+          "audio": "ep4/vm-pa.ogg",
+          "options": [
+            "sechzig",
+            "zehn",
+            "dreißig"
+          ],
+          "answer": 2
+        }
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "vo3",
+      "title_de": "Jonas hört zu",
+      "title_en": "Jonas listens",
+      "de": "Ich rufe Jonas an. Er kommt sofort. Er hört die Nachricht mit geschlossenen Augen.\n\nDann öffnet er die Augen und sagt: „Hör mal! Das ist die Bim.“ Ich höre es auch: ding-ding. Die Straßenbahn.\n\nAber Karin wohnt in einem kleinen Dorf. Dort gibt es keine Bim. Jonas sagt: „Karin war nicht zu Hause. Das ist eine Ausrede.“",
+      "en": "I call Jonas. He comes right away. He listens to the message with his eyes closed.\n\nThen he opens his eyes and says: “Listen! That's the tram.” I hear it too: ding-ding. The tram.\n\nBut Karin lives in a small village. There is no tram there. Jonas says: “Karin wasn't at home. That's an excuse.”",
+      "words": [
+        [
+          "die Ausrede",
+          "excuse",
+          "výhovorka"
+        ],
+        [
+          "anrufen (ich rufe ... an)",
+          "to call",
+          "zavolať"
+        ],
+        [
+          "mit geschlossenen Augen",
+          "with closed eyes",
+          "so zatvorenými očami"
+        ],
+        [
+          "die Bim (Austrian)",
+          "tram",
+          "električka"
+        ],
+        [
+          "die Straßenbahn",
+          "tram",
+          "električka"
+        ],
+        [
+          "das Dorf",
+          "village",
+          "dedina"
+        ]
+      ],
+      "note_en": "separable verbs: rufe ... an, hört ... zu; mit + Dative plural: mit geschlossenen Augen; es gibt + Akkusativ: keine Bim",
+      "image": "voice3.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "vo4",
+      "title_de": "Die Glocken",
+      "title_en": "The bells",
+      "de": "Jonas spielt die Nachricht wieder ab. Jetzt höre ich Glocken. Wir zählen zusammen: eins, zwei, drei, vier, fünf, sechs.\n\nJonas sagt: „Die Glocken schlagen sechs Mal. Das war um sechs Uhr.“ Um sechs Uhr war mein Buch weg.\n\nIch verstehe den Zusammenhang. Die Kirche steht direkt am Markt. Karin war hier, ganz nah bei mir.",
+      "en": "Jonas plays the message again. Now I hear bells. We count together: one, two, three, four, five, six.\n\nJonas says: “The bells strike six times. That was at six o'clock.” At six o'clock my book was gone.\n\nI understand the connection. The church is right at the market. Karin was here, very close to me.",
+      "words": [
+        [
+          "die Glocke (die Glocken)",
+          "bells",
+          "zvony"
+        ],
+        [
+          "der Zusammenhang",
+          "connection",
+          "súvislosť"
+        ],
+        [
+          "abspielen (er spielt ... ab)",
+          "to play (a recording)",
+          "prehrať"
+        ],
+        [
+          "zählen",
+          "to count",
+          "počítať"
+        ],
+        [
+          "schlagen",
+          "to strike",
+          "odbíjať"
+        ],
+        [
+          "die Kirche",
+          "church",
+          "kostol"
+        ],
+        [
+          "ganz nah",
+          "very close",
+          "úplne blízko"
+        ]
+      ],
+      "note_en": "separable verb: spielt ... ab; sechs Mal = six times; Präteritum war: Das war um sechs Uhr; am Markt = an dem Markt",
+      "image": "voice4.jpg"
+    },
+    {
+      "type": "order",
+      "id": "g2",
+      "reward": 15,
+      "title_en": "Put the dialogue in order",
+      "intro_en": "What did Karin and Jonas say? Tap the lines in the order they were said.",
+      "lines": [
+        [
+          "Karin",
+          "Hallo Lena, hier ist Karin. Ich bin krank."
+        ],
+        [
+          "Karin",
+          "Ich komme heute nicht zum Markt. Tut mir leid."
+        ],
+        [
+          "Jonas",
+          "Hör mal! Das ist die Bim."
+        ],
+        [
+          "Jonas",
+          "Karin war nicht zu Hause. Das ist eine Ausrede."
+        ],
+        [
+          "Jonas",
+          "Die Glocken schlagen sechs Mal. Das war um sechs Uhr."
+        ]
+      ],
+      "translation_en": [
+        "Hello Lena, it's Karin. I'm ill.",
+        "I'm not coming to the market today. Sorry.",
+        "Listen! That's the tram.",
+        "Karin wasn't at home. That's an excuse.",
+        "The bells strike six times. That was at six o'clock."
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "vo5",
+      "title_de": "Der Würstelstand",
+      "title_en": "The sausage stand",
+      "de": "In der Nachricht ruft ein Mann: „Einmal Käsekrainer mit Senf!“ Dann: „Karin, deine Krainer ist fertig!“\n\nWir gehen zum Würstelstand am Markt. Der Verkäufer lacht. „Karin? Sie kommt jeden Tag. Heute um sechs war sie auch hier.“\n\nEr kennt ihren Namen. Karin ist hier Stammkundin. Krank im Bett? Nein, sie hat gelogen.",
+      "en": "In the message a man calls: “One cheese sausage with mustard!” Then: “Karin, your sausage is ready!”\n\nWe go to the sausage stand at the market. The seller laughs. “Karin? She comes every day. Today at six she was here too.”\n\nHe knows her name. Karin is a regular customer here. Ill in bed? No, she lied.",
+      "words": [
+        [
+          "die Stammkundin",
+          "regular customer",
+          "stála zákazníčka"
+        ],
+        [
+          "lügen (sie hat gelogen)",
+          "lied",
+          "klamala"
+        ],
+        [
+          "die Käsekrainer (Austrian)",
+          "cheese sausage",
+          "klobása so syrom"
+        ],
+        [
+          "der Senf",
+          "mustard",
+          "horčica"
+        ],
+        [
+          "fertig",
+          "ready",
+          "hotový"
+        ],
+        [
+          "der Verkäufer",
+          "seller",
+          "predavač"
+        ]
+      ],
+      "note_en": "Perfekt with haben: sie hat gelogen (lügen is irregular); possessive ihren Namen (masculine Akkusativ); jeden Tag (Akkusativ for time)",
+      "image": "voice5.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "vo6",
+      "title_de": "Das Studio",
+      "title_en": "The gym",
+      "de": "Noch ein Geräusch: Etwas Schweres fällt auf den Boden. BAMM! Dann eine Durchsage.\n\nAus dem Lautsprecher kommt eine Stimme: „Achtung, das Studio schließt in dreißig Minuten. Bitte Gewichte zurücklegen.“\n\nMax trainiert im Studio neben dem Markt. Er kommt zu uns. Max sagt: „Am Samstag schließt das Studio um halb sieben. Die Durchsage kommt immer um sechs. Die Tür war offen.“",
+      "en": "One more sound: something heavy falls on the floor. BAMM! Then an announcement.\n\nA voice comes from the loudspeaker: “Attention, the gym closes in thirty minutes. Please put the weights back.”\n\nMax trains at the gym next to the market. He comes over to us. Max says: “On Saturday the gym closes at half past six. The announcement always comes at six. The door was open.”",
+      "words": [
+        [
+          "schwer",
+          "heavy",
+          "ťažký"
+        ],
+        [
+          "der Lautsprecher",
+          "loudspeaker",
+          "reproduktor"
+        ],
+        [
+          "fallen",
+          "to fall",
+          "padať"
+        ],
+        [
+          "die Durchsage",
+          "announcement",
+          "hlásenie"
+        ],
+        [
+          "das Studio",
+          "gym",
+          "posilňovňa"
+        ],
+        [
+          "zurücklegen",
+          "to put back",
+          "vrátiť na miesto"
+        ],
+        [
+          "um halb sieben",
+          "at half past six",
+          "o pol siedmej"
+        ]
+      ],
+      "note_en": "etwas + adjective as a noun: etwas Schweres; in + Dative for time: in dreißig Minuten; am Samstag = on Saturday; um halb sieben = at half past six (half before seven!)",
+      "image": "voice6.jpg"
+    },
+    {
+      "type": "gap",
+      "id": "g3",
+      "reward": 15,
+      "title_en": "Fill in the missing word",
+      "intro_en": "Type the missing word. Capital letters don't matter, and you can write ae, oe, ue and ss instead of ä, ö, ü and ß.",
+      "items": [
+        {
+          "before": "Eine neue",
+          "after": ".",
+          "answers": [
+            "Nachricht"
+          ],
+          "hint_en": "A new message.",
+          "word_en": "message"
+        },
+        {
+          "before": "Im Hintergrund sind viele",
+          "after": ".",
+          "answers": [
+            "Geräusche"
+          ],
+          "hint_en": "There are lots of sounds in the background.",
+          "word_en": "sounds, noises"
+        },
+        {
+          "before": "Ich verstehe den",
+          "after": ".",
+          "answers": [
+            "Zusammenhang"
+          ],
+          "hint_en": "I understand the connection.",
+          "word_en": "connection"
+        },
+        {
+          "before": "Karin ist hier",
+          "after": ".",
+          "answers": [
+            "Stammkundin"
+          ],
+          "hint_en": "Karin is a regular customer here.",
+          "word_en": "regular customer"
+        },
+        {
+          "before": "Nein, sie hat",
+          "after": ".",
+          "answers": [
+            "gelogen"
+          ],
+          "hint_en": "No, she lied.",
+          "word_en": "lied (past participle of lügen)"
+        }
+      ]
+    },
+    {
+      "type": "dictation",
+      "id": "g5",
+      "reward": 15,
+      "title_en": "Dictation",
+      "intro_en": "Listen and type the sentence. Play it slowly if you need to. Capital letters and punctuation don't matter, and you can write ae, oe, ue and ss.",
+      "items": [
+        {
+          "text": "Ich liege zu Hause im Bett.",
+          "audio": "ep4/dict1.ogg",
+          "audio_slow": "ep4/dict1-slow.ogg",
+          "hint_en": "Karin: I'm lying in bed at home."
+        },
+        {
+          "text": "Die Glocken schlagen sechs Mal.",
+          "audio": "ep4/dict2.ogg",
+          "audio_slow": "ep4/dict2-slow.ogg",
+          "hint_en": "Jonas: The bells strike six times."
+        }
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "vo7",
+      "title_de": "Zucker auf dem Tisch",
+      "title_en": "Sugar on the table",
+      "de": "Ich schaue noch einmal auf meinen Tisch. Weißer Zucker. Das ist Puderzucker, wie auf Karins Krapfen.\n\nJetzt bin ich überzeugt. Ich rufe Karin an. Sie sagt lange nichts. Dann weint sie leise.\n\nKarin sagt: „Es tut mir leid, Lena. Mein Stand verdient kein Geld mehr. Ich wollte dein Palatschinken-Rezept lernen.“ Das war ihre Absicht. Nicht böse. Nur verzweifelt.",
+      "en": "I look at my table once more. White sugar. It is icing sugar, like on Karin's doughnuts.\n\nNow I am convinced. I call Karin. For a long time she says nothing. Then she cries quietly.\n\nKarin says: “I'm sorry, Lena. My stall doesn't earn any money any more. I wanted to learn your pancake recipe.” That was her intention. Not mean. Just desperate.",
+      "words": [
+        [
+          "überzeugt",
+          "convinced",
+          "presvedčená"
+        ],
+        [
+          "die Absicht",
+          "intention",
+          "úmysel"
+        ],
+        [
+          "der Puderzucker",
+          "icing sugar",
+          "práškový cukor"
+        ],
+        [
+          "weinen",
+          "to cry",
+          "plakať"
+        ],
+        [
+          "verdienen",
+          "to earn",
+          "zarábať"
+        ],
+        [
+          "kein Geld mehr",
+          "no more money",
+          "už žiadne peniaze"
+        ],
+        [
+          "böse",
+          "mean, evil",
+          "zlý"
+        ],
+        [
+          "verzweifelt",
+          "desperate",
+          "zúfalý"
+        ]
+      ],
+      "note_en": "Genitive s: Karins Krapfen; kein ... mehr = no more; Präteritum of modal verbs: ich wollte ... lernen (infinitive at the end); compound noun: das Palatschinken-Rezept (the last word gives the gender)",
+      "image": "voice7.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "vo8",
+      "title_de": "Krapfen und Palatschinken",
+      "title_en": "Doughnuts and pancakes",
+      "de": "Am Sonntag kommt Karin zu meinem Stand. Sie gibt mir das rote Buch zurück. Sie schaut auf den Boden.\n\nIch lächle. „Karin, ich habe eine Idee. Ein Stand, zwei Rezepte. Krapfen und Palatschinken.“ Karin lacht und weint zugleich.\n\nJonas kauft den ersten Krapfen und den ersten Palatschinken. Jonas lacht: „Ein Fall gelöst. Und zwei Mahlzeiten. Ein guter Tag.“",
+      "en": "On Sunday Karin comes to my stall. She gives me back the red book. She looks at the floor.\n\nI smile. “Karin, I have an idea. One stall, two recipes. Doughnuts and pancakes.” Karin laughs and cries at the same time.\n\nJonas buys the first doughnut and the first pancake. Jonas laughs: “One case solved. And two meals. A good day.”",
+      "words": [
+        [
+          "zurückgeben (sie gibt ... zurück)",
+          "to give back",
+          "vrátiť"
+        ],
+        [
+          "lächeln",
+          "to smile",
+          "usmiať sa"
+        ],
+        [
+          "zugleich",
+          "at the same time",
+          "zároveň"
+        ],
+        [
+          "der Fall",
+          "case",
+          "prípad"
+        ],
+        [
+          "gelöst",
+          "solved",
+          "vyriešený"
+        ],
+        [
+          "die Mahlzeit",
+          "meal",
+          "jedlo"
+        ]
+      ],
+      "note_en": "separable verb: gibt ... zurück; the first: den ersten Krapfen (masculine Akkusativ), den ersten Palatschinken; zugleich = at the same time",
+      "image": "voice8.jpg"
+    },
+    {
+      "type": "puzzle",
+      "id": "g6",
+      "reward": 15,
+      "title_en": "Build the sentence",
+      "intro_en": "Put the word pieces in the right order to make a German sentence.",
+      "items": [
+        {
+          "pieces": [
+            "Kurz nach sechs",
+            "klingelt",
+            "mein Handy"
+          ],
+          "translation_en": "Just after six my phone rings."
+        },
+        {
+          "pieces": [
+            "Er",
+            "hört",
+            "die Nachricht",
+            "mit geschlossenen Augen"
+          ],
+          "translation_en": "He listens to the message with his eyes closed."
+        },
+        {
+          "pieces": [
+            "Die Kirche",
+            "steht",
+            "direkt",
+            "am Markt"
+          ],
+          "translation_en": "The church is right at the market."
+        },
+        {
+          "pieces": [
+            "Mein Stand",
+            "verdient",
+            "kein Geld",
+            "mehr"
+          ],
+          "translation_en": "My stall doesn't earn any money any more."
+        },
+        {
+          "pieces": [
+            "Sie gibt",
+            "mir",
+            "das rote Buch",
+            "zurück"
+          ],
+          "translation_en": "She gives me back the red book."
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "id": "g4",
+      "reward": 10,
+      "title_en": "Unscramble the word",
+      "intro_en": "Put the letters in order. You can type ue, oe, ae and ss for ü, ö, ä and ß.",
+      "items": [
+        {
+          "word": "Nachricht",
+          "hint_en": "message (Karin left one on Lena's phone)"
+        },
+        {
+          "word": "Würstelstand",
+          "hint_en": "sausage stand (Karin is a regular there)"
+        },
+        {
+          "word": "Stammkundin",
+          "hint_en": "regular customer (a woman)"
+        },
+        {
+          "word": "Puderzucker",
+          "hint_en": "icing sugar (left on Lena's table)"
+        }
+      ]
+    },
+    {
+      "type": "speak",
+      "id": "g7",
+      "reward": 10,
+      "title_en": "Speak Jonas's line",
+      "intro_en": "Listen to Jonas, then record yourself saying the same line.",
+      "items": [
+        {
+          "text": "Hör mal! Das ist die Bim.",
+          "audio": "ep4/speak1.ogg",
+          "en": "Listen! That's the tram.",
+          "alias": {
+            "bim": [
+              "bin",
+              "bimm",
+              "im",
+              "bim"
+            ],
+            "hör": [
+              "her",
+              "höre",
+              "hör"
+            ]
+          }
+        },
+        {
+          "text": "Die Glocken schlagen sechs Mal.",
+          "audio": "ep4/speak2.ogg",
+          "en": "The bells strike six times.",
+          "alias": {
+            "sechs": [
+              "sechsmal",
+              "sex"
+            ],
+            "mal": [
+              "sechsmal"
+            ],
+            "glocken": [
+              "glockenschlag"
+            ],
+            "schlagen": [
+              "glockenschlag"
+            ]
+          }
+        },
+        {
+          "text": "Karin war nicht zu Hause.",
+          "audio": "ep4/speak3.ogg",
+          "en": "Karin wasn't at home.",
+          "alias": {
+            "zu": [
+              "zuhause"
+            ],
+            "hause": [
+              "zuhause"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "bonus": {
+    "type": "scene",
+    "id": "bonus",
+    "price": 20,
+    "image": "bonus-ep4.jpg",
+    "title_de": "Ein Rezept mehr",
+    "title_en": "One more recipe",
+    "de": "Eine Woche später hängt ein neues Schild über unserem Stand: „Krapfen & Palatschinken“. Vor dem Stand wartet eine lange Schlange. Karin und ich arbeiten jetzt gemeinsam. Sie backt die Krapfen, ich mache die Palatschinken. Am Abend schlage ich Omas rotes Buch auf. Auf eine leere Seite schreibt Karin ihr Krapfen-Rezept. „Jetzt hat das Buch ein Rezept mehr“, sagt sie und lächelt. Dann kommen Jonas und Max vorbei. Max kauft drei Krapfen und zwei Palatschinken. „Fürs Training“, sagt er. Jonas lacht: „Max, das ist kein Training. Das ist ein Festessen.“",
+    "en": "A week later a new sign hangs above our stall: “Doughnuts & Pancakes”. A long queue is waiting in front of the stall. Karin and I work together now. She bakes the doughnuts, I make the pancakes. In the evening I open Grandma's red book. On an empty page Karin writes down her doughnut recipe. “Now the book has one more recipe,” she says with a smile. Then Jonas and Max drop by. Max buys three doughnuts and two pancakes. “For training,” he says. Jonas laughs: “Max, that's not training. That's a feast.”",
+    "words": [
+      [
+        "das Schild",
+        "sign",
+        "tabuľa"
+      ],
+      [
+        "die Schlange",
+        "queue (also: snake)",
+        "rad"
+      ],
+      [
+        "gemeinsam",
+        "together",
+        "spoločne"
+      ],
+      [
+        "aufschlagen (ich schlage ... auf)",
+        "to open (a book)",
+        "otvoriť (knihu)"
+      ]
+    ],
+    "note_en": "separable verb: ich schlage das Buch auf; vor dem Stand = Dativ (where?); kein Training = no training (kein + noun); vorbeikommen (sie kommen vorbei) = to drop by / zastaviť sa"
+  },
+  "type": "Hören & Sprechen"
+}

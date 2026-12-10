@@ -1,0 +1,731 @@
+{
+  "id": "ep3",
+  "title_de": "Der Palatschinken-Dieb",
+  "title_en": "The Pancake Thief",
+  "level": "B1",
+  "season": "sommer",
+  "finish_en": "Jonas found who swapped Lena's pancakes, Lena kept her sponsor, and Max made the evidence disappear.",
+  "steps": [
+    {
+      "type": "scene",
+      "id": "pa1",
+      "title_de": "Der leere Kühlschrank",
+      "title_en": "The empty fridge",
+      "de": "Es ist Freitagabend im Stadtgym. Morgen ist der Kraft-Abend: Bankdrücken, Kreuzheben und Farmer's Walk, alles für einen guten Zweck. Lena hat dreißig Protein-Palatschinken gemacht und in den Kühlschrank gestellt.\n\nUm zehn Uhr macht der Trainer das Licht aus. Um sieben Uhr am Morgen öffnet Lena den Kühlschrank und erschrickt. Das Tablett ist leer! Die Palatschinken sind verschwunden.\n\nAuf dem Tablett liegen nur Krümel. Am Griff vom Kühlschrank klebt etwas Oranges. Jonas riecht daran. „Marillenmarmelade“, sagt er leise. „Interessant.“",
+      "en": "It is Friday evening at the Stadtgym. Tomorrow is the Kraft-Abend (strength night): bench press, deadlift and the farmer's walk, all for a good cause. Lena has made thirty protein pancakes and put them in the fridge.\n\nAt ten o'clock the trainer turns off the lights. At seven in the morning Lena opens the fridge and gets a fright. The tray is empty! The pancakes have disappeared.\n\nOnly crumbs lie on the tray. Something orange is stuck to the fridge handle. Jonas sniffs it. “Apricot jam,” he says quietly. “Interesting.”",
+      "words": [
+        [
+          "der Kühlschrank",
+          "fridge",
+          "chladnička"
+        ],
+        [
+          "verschwinden (verschwunden)",
+          "to disappear",
+          "zmiznúť"
+        ],
+        [
+          "die Marille (Austrian)",
+          "apricot",
+          "marhuľa"
+        ],
+        [
+          "erschrecken (sie erschrickt)",
+          "to get a fright",
+          "zľaknúť sa"
+        ],
+        [
+          "das Tablett",
+          "tray",
+          "podnos"
+        ],
+        [
+          "der Krümel",
+          "crumb",
+          "omrvinka"
+        ],
+        [
+          "der Griff",
+          "handle",
+          "rúčka"
+        ],
+        [
+          "kleben (es klebt)",
+          "to stick",
+          "lepiť sa"
+        ],
+        [
+          "riechen (er riecht)",
+          "to smell",
+          "ovoňať"
+        ]
+      ],
+      "note_en": "Perfekt: hat ... gemacht, in den Kühlschrank gestellt; separable verb: macht ... aus; time phrases Um zehn Uhr / Um sieben Uhr + verb second",
+      "image": "pal1.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "pa2",
+      "title_de": "Zu süß",
+      "title_en": "Too sweet",
+      "de": "Eine Stunde später ist das Tablett wieder voll. Dreißig Palatschinken, schön in einer Reihe. Lena ist froh. „Vielleicht war es nur ein Witz?“\n\nMax nimmt einen Palatschinken und beißt hinein. Dann hört er auf zu kauen. „Die sind zu süß. Und so hell und weich. Die sind nicht von Lena.“ Trotzdem isst er noch zwei. Hunger ist Hunger.\n\nJonas merkt das sofort. „Jemand hat die Palatschinken nicht nur gestohlen. Jemand hat sie ausgetauscht. Aber warum? Ohne Eiweiß sind sie für die Sportler nutzlos.“",
+      "en": "An hour later the tray is full again. Thirty pancakes, neatly in a row. Lena is glad. “Maybe it was only a joke?”\n\nMax takes a pancake and bites into it. Then he stops chewing. “These are too sweet. And so pale and soft. These are not Lena's.” Still, he eats two more. Hunger is hunger.\n\nJonas notices it at once. “Someone didn't just steal the pancakes. Someone swapped them. But why? Without protein they are useless for the athletes.”",
+      "words": [
+        [
+          "süß",
+          "sweet",
+          "sladký"
+        ],
+        [
+          "merken (er merkt)",
+          "notices",
+          "všimne si"
+        ],
+        [
+          "das Eiweiß",
+          "protein",
+          "bielkoviny"
+        ],
+        [
+          "die Reihe",
+          "row",
+          "rad"
+        ],
+        [
+          "trotzdem",
+          "still, anyway",
+          "napriek tomu"
+        ],
+        [
+          "der Witz",
+          "joke",
+          "vtip"
+        ],
+        [
+          "hineinbeißen (er beißt hinein)",
+          "to bite into",
+          "zahryznúť sa"
+        ],
+        [
+          "kauen",
+          "to chew",
+          "žuť"
+        ],
+        [
+          "hell",
+          "pale, light",
+          "svetlý"
+        ],
+        [
+          "weich",
+          "soft",
+          "mäkký"
+        ],
+        [
+          "stehlen (gestohlen)",
+          "to steal",
+          "ukradnúť"
+        ],
+        [
+          "austauschen (ausgetauscht)",
+          "to swap",
+          "vymeniť"
+        ],
+        [
+          "nutzlos",
+          "useless",
+          "zbytočný"
+        ]
+      ],
+      "note_en": "separable verb: beißt ... hinein; hört auf zu + infinitive; Perfekt: hat ... ausgetauscht; Dative plural: für die Sportler",
+      "image": "pal2.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "pa3",
+      "title_de": "Der Gürtel",
+      "title_en": "The belt",
+      "de": "Neben dem Kühlschrank liegt ein schwarzer Gürtel. Auf dem Gürtel steht ein großes „M.“. Und Max hat Marmelade am Kinn. Alle schauen Max an.\n\n„Max“, sagt Jonas ruhig, „wo warst du gestern Abend?“ Max wird rot. „Ich? Ich hebe nie mit Gürtel! Und ich war am Würstelstand. Hier ist der Kassenzettel: 22:40 Uhr.“\n\nTomáš lacht. „Und die Marmelade?“ Max zeigt auf das Tablett. „Meinst du die drei Palatschinken, die ich heute gegessen habe? Die sind von heute Morgen!“ Jonas schreibt: Gürtel – nicht von Max. Die Ausrede ist gut. Aber ist sie ein Beweis?",
+      "en": "Next to the fridge lies a black belt. A big “M.” is written on the belt. And Max has jam on his chin. Everyone looks at Max.\n\n“Max,” says Jonas calmly, “where were you last night?” Max turns red. “Me? I never lift with a belt! And I was at the sausage stand. Here is the receipt: 22:40.”\n\nTomáš laughs. “And the jam?” Max points at the tray. “You mean the three pancakes that I ate today? They are from this morning!” Jonas writes: belt – not Max's. The excuse is good. But is it proof?",
+      "words": [
+        [
+          "der Gürtel",
+          "belt",
+          "opasok"
+        ],
+        [
+          "die Ausrede",
+          "excuse",
+          "výhovorka"
+        ],
+        [
+          "der Beweis",
+          "proof",
+          "dôkaz"
+        ],
+        [
+          "das Kinn",
+          "chin",
+          "brada"
+        ],
+        [
+          "heben (er hebt)",
+          "to lift",
+          "dvíhať"
+        ],
+        [
+          "der Würstelstand (Austrian)",
+          "sausage stand",
+          "stánok s párkami"
+        ],
+        [
+          "der Kassenzettel",
+          "receipt",
+          "bloček"
+        ],
+        [
+          "zeigen auf (er zeigt auf)",
+          "to point at",
+          "ukázať na"
+        ]
+      ],
+      "note_en": "relative clause with the verb at the end: die ich heute gegessen habe; nie + mit (ich hebe nie mit Gürtel); Gürtel is masculine (der Gürtel, dem Gürtel)",
+      "image": "pal3.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "pa4",
+      "title_de": "Die große Hand",
+      "title_en": "The big hand",
+      "de": "Jonas schaut sich den Kühlschrank genau an. An der Tür ist ein weißer Handabdruck. Das ist Kreide. Sportler benutzen sie für einen guten Griff.\n\nDer Abdruck ist riesig. Jonas bittet Max: „Leg deine Hand daneben.“ Er vergleicht die zwei Hände. Die Hand von Max ist viel kleiner.\n\n„Siehst du den Zusammenhang?“, fragt Jonas. „Der Gürtel mit ‚M.‘ und die große Hand sind von derselben Person. Aber diese Person ist nicht Max.“ Max atmet erleichtert aus.",
+      "en": "Jonas takes a close look at the fridge. On the door there is a white handprint. It is chalk. Athletes use it for a good grip.\n\nThe print is huge. Jonas asks Max: “Put your hand next to it.” He compares the two hands. Max's hand is much smaller.\n\n“Do you see the connection?” Jonas asks. “The belt with ‘M.’ and the big hand come from the same person. But that person is not Max.” Max breathes out in relief.",
+      "words": [
+        [
+          "die Kreide",
+          "chalk",
+          "magnézium"
+        ],
+        [
+          "vergleichen (er vergleicht)",
+          "compares",
+          "porovnáva"
+        ],
+        [
+          "der Zusammenhang",
+          "connection",
+          "súvislosť"
+        ],
+        [
+          "der Handabdruck",
+          "handprint",
+          "odtlačok ruky"
+        ],
+        [
+          "riesig",
+          "huge",
+          "obrovský"
+        ],
+        [
+          "daneben",
+          "next to it",
+          "vedľa"
+        ],
+        [
+          "derselbe, dieselbe",
+          "the same",
+          "ten istý"
+        ],
+        [
+          "erleichtert",
+          "relieved",
+          "s úľavou"
+        ]
+      ],
+      "note_en": "imperative: Leg deine Hand daneben; sich (Dative) anschauen: schaut sich den Kühlschrank an; derselben Person (feminine Dative); separable verb: atmet ... aus",
+      "image": "pal4.jpg"
+    },
+    {
+      "type": "order",
+      "id": "g1",
+      "reward": 15,
+      "title_en": "Put the dialogue in order",
+      "intro_en": "What was said at the gym? Tap the lines in the order they were said.",
+      "lines": [
+        [
+          "Jonas",
+          "Marillenmarmelade. Interessant."
+        ],
+        [
+          "Max",
+          "Die sind zu süß. Und so hell und weich. Die sind nicht von Lena."
+        ],
+        [
+          "Jonas",
+          "Jemand hat die Palatschinken nicht nur gestohlen. Jemand hat sie ausgetauscht."
+        ],
+        [
+          "Max",
+          "Ich hebe nie mit Gürtel! Und ich war am Würstelstand."
+        ],
+        [
+          "Tomáš",
+          "Und die Marmelade?"
+        ],
+        [
+          "Max",
+          "Meinst du die drei Palatschinken, die ich heute gegessen habe? Die sind von heute Morgen!"
+        ],
+        [
+          "Jonas",
+          "Aber diese Person ist nicht Max."
+        ]
+      ],
+      "translation_en": [
+        "Apricot jam. Interesting.",
+        "These are too sweet. And so pale and soft. These are not Lena's.",
+        "Someone didn't just steal the pancakes. Someone swapped them.",
+        "I never lift with a belt! And I was at the sausage stand.",
+        "And the jam?",
+        "You mean the three pancakes that I ate today? They are from this morning!",
+        "But that person is not Max."
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "pa5",
+      "title_de": "Die fehlende Seite",
+      "title_en": "The missing page",
+      "de": "Im Mistkübel liegt ein Sackerl von einer Bäckerei. Darunter findet Jonas eine Seite aus dem Trainingsbuch. Jemand hat sie herausgerissen. Auf der Seite steht nur: „M. – 22:40“. Da war das Licht schon aus!\n\nDann zeigt Tomáš auf die Langhantel. Auf der Stange sind noch 140 Kilo, seit gestern Abend. Auf der Tafel steht: „Markus – Bankdrücken, erster Versuch: 140 kg.“ Und auf der Liste für Freitag steht: „Wiegen 19:00 / Aufbau helfen – Markus.“\n\n„Um 22:40 war Max am Würstelstand. Markus war also hier, mit Absicht, lange nach dem Wiegen“, sagt Jonas. „Das Ergebnis ist klar: Es gibt zwei ‚M.‘ in diesem Gym.“",
+      "en": "In the bin lies a bag from a bakery. Underneath it Jonas finds a page from the training book. Someone tore it out. All it says is: “M. – 22:40”. By then the lights were already out!\n\nThen Tomáš points at the barbell. There are still 140 kilos on the bar, since last night. On the board it says: “Markus – bench press, first attempt: 140 kg.” And on the list for Friday it says: “Weigh-in 19:00 / help set up – Markus.”\n\n“At 22:40 Max was at the sausage stand. So Markus was here, on purpose, long after the weigh-in,” says Jonas. “The result is clear: there are two ‘M.’s in this gym.”",
+      "words": [
+        [
+          "die Absicht",
+          "on purpose",
+          "úmyselne"
+        ],
+        [
+          "das Ergebnis",
+          "result",
+          "výsledok"
+        ],
+        [
+          "der Mistkübel (Austrian)",
+          "bin",
+          "smetný kôš"
+        ],
+        [
+          "das Sackerl (Austrian)",
+          "bag",
+          "vrecúško"
+        ],
+        [
+          "die Seite",
+          "page",
+          "strana"
+        ],
+        [
+          "herausreißen (herausgerissen)",
+          "to tear out",
+          "vytrhnúť"
+        ],
+        [
+          "die Langhantel",
+          "barbell",
+          "veľká činka"
+        ],
+        [
+          "die Stange",
+          "bar",
+          "tyč"
+        ],
+        [
+          "die Tafel",
+          "whiteboard",
+          "tabuľa"
+        ],
+        [
+          "der Versuch",
+          "attempt",
+          "pokus"
+        ],
+        [
+          "das Wiegen",
+          "weigh-in",
+          "váženie"
+        ],
+        [
+          "der Aufbau",
+          "set-up",
+          "príprava, stavanie"
+        ]
+      ],
+      "note_en": "Perfekt with a separable verb: hat sie herausgerissen; Da war das Licht schon aus (verb second after Da); nach dem + Dative; mit Absicht; also + verb second: Markus war also hier",
+      "image": "pal5.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "pa6",
+      "title_de": "Erdbeer, nie Marille",
+      "title_en": "Strawberry, never apricot",
+      "de": "Lena schaut auf das Sackerl und schüttelt den Kopf. „Ich nehme nie Marille. Nur Erdbeer. Immer.“ Sie zeigt ihre Karte mit dem Rezept:\n\n„Hafer, Topfen, Erbsenprotein, Kürbis, Zimt. 18 g Protein, ohne Weizen. Geheimzutat: Topfen!“\n\nJonas liest das Etikett vom Sackerl: Weizenmehl, Zucker, 6 g Eiweiß. Und das Datum ist alt. Kein Topfen, kein Hafer. Keine einzige Zutat passt zu Lenas Rezept. „Jetzt bin ich überzeugt“, sagt Jonas. „Jemand hat billige Palatschinken gekauft und sie gegen Lenas Palatschinken ausgetauscht.“",
+      "en": "Lena looks at the bag and shakes her head. “I never use apricot. Only strawberry. Always.” She shows her card with the recipe:\n\n“Oats, quark, pea protein, pumpkin, cinnamon. 18 g protein, no wheat. Secret ingredient: quark!”\n\nJonas reads the label on the bag: wheat flour, sugar, 6 g protein. And the date is old. No quark, no oats. Not a single ingredient matches Lena's recipe. “Now I'm convinced,” says Jonas. “Someone bought cheap pancakes and swapped them for Lena's pancakes.”",
+      "words": [
+        [
+          "das Rezept",
+          "recipe",
+          "recept"
+        ],
+        [
+          "die Zutat",
+          "ingredient",
+          "prísada"
+        ],
+        [
+          "überzeugt",
+          "convinced",
+          "presvedčený"
+        ],
+        [
+          "der Topfen (Austrian)",
+          "quark",
+          "tvaroh"
+        ],
+        [
+          "die Geheimzutat",
+          "secret ingredient",
+          "tajná prísada"
+        ],
+        [
+          "den Kopf schütteln (sie schüttelt den Kopf)",
+          "to shake your head",
+          "pokrútiť hlavou"
+        ],
+        [
+          "der Hafer",
+          "oats",
+          "ovos"
+        ],
+        [
+          "das Erbsenprotein",
+          "pea protein",
+          "hrachový proteín"
+        ],
+        [
+          "der Kürbis",
+          "pumpkin",
+          "tekvica"
+        ],
+        [
+          "der Zimt",
+          "cinnamon",
+          "škorica"
+        ],
+        [
+          "der Weizen",
+          "wheat",
+          "pšenica"
+        ],
+        [
+          "das Etikett",
+          "label",
+          "etiketa"
+        ],
+        [
+          "das Mehl",
+          "flour",
+          "múka"
+        ],
+        [
+          "billig",
+          "cheap",
+          "lacný"
+        ]
+      ],
+      "note_en": "Negation with kein: kein Topfen, kein Hafer, keine einzige Zutat; passen zu + Dative; gegen ... austauschen; Perfekt: hat ... gekauft",
+      "image": "pal6.jpg"
+    },
+    {
+      "type": "gap",
+      "id": "g2",
+      "reward": 15,
+      "title_en": "Fill in the missing word",
+      "intro_en": "Type the missing word. Capital letters don't matter, and you can write ae, oe, ue and ss instead of ä, ö, ü and ß.",
+      "items": [
+        {
+          "before": "Jemand hat sie",
+          "after": ".",
+          "answers": [
+            "ausgetauscht"
+          ],
+          "hint_en": "Someone has swapped them.",
+          "word_en": "swapped (past participle of austauschen)"
+        },
+        {
+          "before": "Die",
+          "after": "ist gut.",
+          "answers": [
+            "Ausrede"
+          ],
+          "hint_en": "The excuse is good.",
+          "word_en": "excuse"
+        },
+        {
+          "before": "Ich nehme nie Marille. Nur",
+          "after": ".",
+          "answers": [
+            "Erdbeer"
+          ],
+          "hint_en": "I never use apricot. Only strawberry.",
+          "word_en": "strawberry"
+        },
+        {
+          "before": "Keine einzige",
+          "after": "passt zu Lenas Rezept.",
+          "answers": [
+            "Zutat"
+          ],
+          "hint_en": "Not a single ingredient matches Lena's recipe.",
+          "word_en": "ingredient"
+        },
+        {
+          "before": "Jetzt bin ich",
+          "after": ".",
+          "answers": [
+            "überzeugt"
+          ],
+          "hint_en": "Now I'm convinced.",
+          "word_en": "convinced"
+        }
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "pa7",
+      "title_de": "Der Kühlraum",
+      "title_en": "The cold room",
+      "de": "Am Vormittag folgt Jonas einer Spur: kleine weiße Kreideflecken auf dem Boden, vom Kühlschrank bis zum Kühlraum. Dort steht eine blaue Sporttasche. Jonas öffnet den Reißverschluss. Darin liegen dreißig Palatschinken – Lenas Palatschinken, mit Erdbeer.\n\nAm Nachmittag kommt Markus ins Gym. Er ist groß, mit riesigen Händen, und er trägt einen schwarzen Hoodie. Am Ärmel ist ein weißer Fleck. Kreide. Jonas wartet schon im Kühlraum, neben der blauen Sporttasche.\n\n„Warum, Markus?“, fragt Jonas. Markus schaut auf den Boden. „Der Sponsor zahlt nur für einen Stand. Wenn Lenas Palatschinken schlecht sind, nimmt er mein Team. Das war der Zweck.“ Lena ist still. „Du warst mein Gegner, Markus. Aber ich habe dir vertraut.“",
+      "en": "In the morning Jonas follows a trail: small white chalk marks on the floor, from the fridge to the cold room. A blue sports bag is standing there. Jonas opens the zip. Inside are thirty pancakes – Lena's pancakes, with strawberry.\n\nIn the afternoon Markus comes into the gym. He is tall, with huge hands, and he is wearing a black hoodie. There is a white smudge on the sleeve. Chalk. Jonas is already waiting in the cold room, next to the blue sports bag.\n\n“Why, Markus?” asks Jonas. Markus looks at the floor. “The sponsor only pays for one stand. If Lena's pancakes are bad, he'll take my team. That was the purpose.” Lena is silent. “You were my opponent, Markus. But I trusted you.”",
+      "words": [
+        [
+          "der Zweck",
+          "purpose",
+          "účel"
+        ],
+        [
+          "der Gegner",
+          "opponent",
+          "súper"
+        ],
+        [
+          "der Kühlraum",
+          "cold room",
+          "chladiaca miestnosť"
+        ],
+        [
+          "folgen (er folgt)",
+          "to follow",
+          "sledovať"
+        ],
+        [
+          "der Ärmel",
+          "sleeve",
+          "rukáv"
+        ],
+        [
+          "der Fleck",
+          "stain, smudge",
+          "škvrna"
+        ],
+        [
+          "die Sporttasche",
+          "sports bag",
+          "športová taška"
+        ],
+        [
+          "der Reißverschluss",
+          "zip",
+          "zips"
+        ],
+        [
+          "zahlen",
+          "to pay",
+          "platiť"
+        ],
+        [
+          "vertrauen",
+          "to trust",
+          "dôverovať"
+        ]
+      ],
+      "note_en": "folgen + Dative: folgt einer Spur; wenn + verb at the end, then inversion: Wenn ... schlecht sind, nimmt er mein Team; vertrauen + Dative: ich habe dir vertraut; Präteritum: war",
+      "image": "pal7.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "pa8",
+      "title_de": "Kraft-Abend",
+      "title_en": "Strength night",
+      "de": "Am Abend ist das Stadtgym voll. Die Musik ist laut, und der Wettkampf beginnt. Lenas echte Palatschinken liegen wieder auf dem Tablett. Der Sponsor probiert einen und lächelt. „Ausgezeichnet. Ihr Stand bleibt.“\n\nMarkus darf nicht mitmachen. Max gewinnt den Farmer's Walk und hebt die Arme. Lena umarmt Jonas. „Du bist wirklich zuverlässig, Jonas.“\n\nNur ein Problem: Die falschen Palatschinken sind noch da. „Und die Beweise?“, fragt Tomáš. Max nimmt das Tablett. „Ich war es nicht. Ich habe es euch gesagt.“ Er grinst. „Aber jetzt … bin ich es.“ Und die Beweise verschwinden.",
+      "en": "In the evening the Stadtgym is full. The music is loud, and the competition begins. Lena's real pancakes are back on the tray. The sponsor tries one and smiles. “Excellent. Your stand stays.”\n\nMarkus is not allowed to take part. Max wins the farmer's walk and raises his arms. Lena hugs Jonas. “You are really reliable, Jonas.”\n\nOnly one problem: the fake pancakes are still there. “And the evidence?” asks Tomáš. Max takes the tray. “It wasn't me. I told you.” He grins. “But now … it is me.” And the evidence disappears.",
+      "words": [
+        [
+          "der Wettkampf",
+          "competition",
+          "súťaž"
+        ],
+        [
+          "gewinnen (er gewinnt)",
+          "wins",
+          "vyhrá"
+        ],
+        [
+          "zuverlässig",
+          "reliable",
+          "spoľahlivý"
+        ],
+        [
+          "probieren",
+          "to taste",
+          "ochutnať"
+        ],
+        [
+          "ausgezeichnet",
+          "excellent",
+          "výborný"
+        ],
+        [
+          "mitmachen",
+          "to take part",
+          "zúčastniť sa"
+        ],
+        [
+          "umarmen",
+          "to hug",
+          "objať"
+        ],
+        [
+          "falsch",
+          "fake",
+          "falošný"
+        ]
+      ],
+      "note_en": "Perfekt with haben: ich habe es euch gesagt; Dative euch; Max gewinnt den Farmer's Walk (Akkusativ); jetzt bin ich es",
+      "image": "pal8.jpg"
+    },
+    {
+      "type": "puzzle",
+      "id": "g3",
+      "reward": 15,
+      "title_en": "Build the sentence",
+      "intro_en": "Put the word pieces in the right order to make a German sentence.",
+      "items": [
+        {
+          "pieces": [
+            "Um zehn Uhr",
+            "macht",
+            "der Trainer",
+            "das Licht",
+            "aus"
+          ],
+          "translation_en": "At ten o'clock the trainer turns off the lights."
+        },
+        {
+          "pieces": [
+            "Max",
+            "nimmt",
+            "einen Palatschinken",
+            "und",
+            "beißt",
+            "hinein"
+          ],
+          "translation_en": "Max takes a pancake and bites into it."
+        },
+        {
+          "pieces": [
+            "Darin",
+            "liegen",
+            "dreißig Palatschinken"
+          ],
+          "translation_en": "Inside are thirty pancakes."
+        },
+        {
+          "pieces": [
+            "Wenn Lenas Palatschinken schlecht sind,",
+            "nimmt",
+            "er",
+            "mein Team"
+          ],
+          "translation_en": "If Lena's pancakes are bad, he'll take my team."
+        },
+        {
+          "pieces": [
+            "Der Sponsor",
+            "probiert",
+            "einen",
+            "und",
+            "lächelt"
+          ],
+          "translation_en": "The sponsor tries one and smiles."
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "id": "g4",
+      "reward": 10,
+      "title_en": "Unscramble the word",
+      "intro_en": "Put the letters in order. You can type ue, oe, ae and ss for ü, ö, ä and ß.",
+      "items": [
+        {
+          "word": "Kühlschrank",
+          "hint_en": "fridge (where the pancakes vanished from)"
+        },
+        {
+          "word": "Handabdruck",
+          "hint_en": "handprint (the big white clue)"
+        },
+        {
+          "word": "Wettkampf",
+          "hint_en": "competition (the Kraft-Abend is one)"
+        },
+        {
+          "word": "Geheimzutat",
+          "hint_en": "secret ingredient (Lena's was quark)"
+        }
+      ]
+    }
+  ],
+  "bonus": {
+    "type": "scene",
+    "id": "bonus",
+    "price": 20,
+    "image": "bonus-ep3.jpg",
+    "title_de": "Der letzte Beweis",
+    "title_en": "The last piece of evidence",
+    "de": "Nach dem Wettkampf sitzt Max allein am Tisch. Das Tablett ist fast leer, nur ein paar Krümel liegen noch darauf. „Max!“, ruft Lena. „Hast du wirklich alle Beweise gegessen?“ Max kaut, schluckt und grinst. „Ein guter Detektiv lässt nichts zurück“, sagt er. Jonas lacht und schüttelt den Kopf. „Beim nächsten Fall bleiben die Beweise im Kühlschrank“, sagt er. Max seufzt: „Auch die süßen?“",
+    "en": "After the competition Max sits alone at the table. The tray is almost empty, only a few crumbs are still on it. “Max!” calls Lena. “Did you really eat all the evidence?” Max chews, swallows and grins. “A good detective leaves nothing behind,” he says. Jonas laughs and shakes his head. “In the next case the evidence stays in the fridge,” he says. Max sighs: “Even the sweet ones?”",
+    "words": [
+      [
+        "schlucken",
+        "to swallow",
+        "prehĺtať"
+      ],
+      [
+        "grinsen",
+        "to grin",
+        "škeriť sa"
+      ],
+      [
+        "zurücklassen (er lässt ... zurück)",
+        "to leave behind",
+        "zanechať"
+      ],
+      [
+        "seufzen",
+        "to sigh",
+        "vzdychať"
+      ]
+    ],
+    "note_en": "separable verb: lässt ... zurück; nichts + verb (lässt nichts zurück); beim nächsten Fall = bei dem nächsten Fall (Dative); Hast du ... gegessen? = Perfekt question"
+  }
+}

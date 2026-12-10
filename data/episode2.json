@@ -1,0 +1,598 @@
+{
+  "id": "ep2",
+  "title_de": "Die Spur im Schnee",
+  "title_en": "The Trail in the Snow",
+  "level": "B1",
+  "season": "winter",
+  "finish_en": "Jonas solved the case of the cash box, and Florian got a second chance.",
+  "steps": [
+    {
+      "type": "scene",
+      "id": "w1",
+      "title_de": "Erster Schnee",
+      "title_en": "First snow",
+      "de": "In der Nacht hat es zum ersten Mal geschneit. Am Morgen ist der Christkindlmarkt ganz weiß und still. Nur der Duft von Punsch und Lebkuchen liegt noch in der Luft.\n\nLena öffnet ihren Stand und erschrickt. Die Geldkassette ist weg! Am Abend hat sie die Kassette unter den Tisch gestellt, wie jeden Tag. Jetzt ist der Platz unter dem Tisch leer.\n\nVor dem Stand sieht Lena Fußspuren im frischen Schnee. Es ist nur eine Spur. Sie führt zum Stand – aber nicht wieder weg. „Das ist unmöglich“, flüstert Lena. „Es sieht aus, als ob der Dieb weggeflogen ist.“",
+      "en": "In the night it snowed for the first time. In the morning the Christkindlmarkt is completely white and quiet. Only the scent of punch and gingerbread still hangs in the air.\n\nLena opens her stall and gets a fright. The cash box is gone! In the evening she put the box under the table, as she does every day. Now the place under the table is empty.\n\nIn front of the stall Lena sees footprints in the fresh snow. There is only one trail. It leads to the stall – but not away again. “That's impossible,” Lena whispers. “It looks as if the thief flew away.”",
+      "words": [
+        [
+          "der Christkindlmarkt (Austrian)",
+          "Christmas market",
+          "vianočné trhy"
+        ],
+        [
+          "die Geldkassette",
+          "cash box",
+          "pokladnička"
+        ],
+        [
+          "erschrecken (sie erschrickt)",
+          "to get a fright",
+          "zľaknúť sa"
+        ],
+        [
+          "die Spur",
+          "track",
+          "stopa"
+        ],
+        [
+          "flüstern",
+          "to whisper",
+          "šepkať"
+        ]
+      ],
+      "note_en": "als ob + verb at the end (weggeflogen ist). Written German often uses Konjunktiv II: als ob der Dieb weggeflogen wäre.",
+      "image": "winter1.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "w2",
+      "title_de": "Jeder hat eine Ausrede",
+      "title_en": "Everyone has an excuse",
+      "de": "Jonas kommt früh am Morgen auf den Markt. Es ist kalt, und sein Atem ist weiß. Er spricht mit den Leuten von den anderen Ständen.\n\nDer Maronibrater sagt: „Ich war um zehn Uhr zu Hause, meine Frau weiß das.“ Die Frau vom Kerzenstand sagt: „Ich habe die ganze Nacht geschlafen.“ Der Nachbar von Lena, Herr Wimmer, sagt nur: „Ich habe nichts gesehen. Ich hatte keine Zeit.“ Jeder hat eine Ausrede.\n\nHinter dem Stand von Herrn Wimmer steht sein Sohn Florian, ungefähr vierzehn Jahre alt. Er gähnt und reibt sich die Augen. Seine Schuhe sind nass – und klein. Vielleicht Größe 38? Jonas sieht die Schuhe, aber er sagt nichts.\n\nJonas schreibt alles in sein Notizbuch. „Vielleicht lügt niemand“, denkt er. „Aber jemand hatte eine Absicht. Und ich finde heraus, wer es war.“",
+      "en": "Jonas comes to the market early in the morning. It is cold, and his breath is white. He talks to the people from the other stalls.\n\nThe chestnut seller says: “I was at home at ten o'clock, my wife knows that.” The woman from the candle stall says: “I slept the whole night.” Lena's neighbour, Herr Wimmer, only says: “I didn't see anything. I had no time.” Everyone has an excuse.\n\nBehind Herr Wimmer's stall stands his son Florian, about fourteen years old. He yawns and rubs his eyes. His shoes are wet – and small. Maybe size 38? Jonas sees the shoes, but he says nothing.\n\nJonas writes everything in his notebook. “Maybe nobody is lying,” he thinks. “But someone had an intention. And I'll find out who it was.”",
+      "words": [
+        [
+          "die Ausrede",
+          "excuse",
+          "výhovorka"
+        ],
+        [
+          "die Absicht",
+          "intention",
+          "úmysel"
+        ],
+        [
+          "der Atem",
+          "breath",
+          "dych"
+        ],
+        [
+          "gähnen",
+          "to yawn",
+          "zívať"
+        ],
+        [
+          "nass",
+          "wet",
+          "mokrý"
+        ],
+        [
+          "der Maronibrater (Austrian)",
+          "chestnut seller",
+          "predavač gaštanov"
+        ],
+        [
+          "lügen",
+          "to lie",
+          "klamať"
+        ],
+        [
+          "herausfinden (er findet heraus)",
+          "to find out",
+          "zistiť"
+        ]
+      ],
+      "note_en": "Perfekt: ich habe geschlafen, ich habe gesehen; hatte = past of haben; vielleicht + verb second; separable verb: finde ... heraus",
+      "image": "winter2.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "w3",
+      "title_de": "Zu tief",
+      "title_en": "Too deep",
+      "de": "Jonas geht in die Hocke und schaut sich die Spur genau an. Die Schuhe sind klein, vielleicht Größe 38. Aber die Abdrücke sind sehr tief. „Komisch“, sagt er. „Es sieht aus, als ob jemand etwas Schweres getragen hat.“\n\nMax und Tomáš kommen mit einem Maßband. Max misst die Tiefe, Tomáš schreibt die Zahlen auf. Dann macht Max einen Test: Er geht neben der Spur durch den Schnee. Seine Abdrücke sind groß, aber nicht so tief.\n\n„Das Ergebnis ist klar“, sagt Tomáš. „Eine kleine Person mit großem Gewicht? Das passt nicht.“ Jonas nickt langsam. „Ein Abdruck ist nicht ausreichend. Wir brauchen mehr Hinweise.“",
+      "en": "Jonas crouches down and looks closely at the trail. The shoes are small, maybe size 38. But the prints are very deep. “Strange,” he says. “It looks as if someone carried something heavy.”\n\nMax and Tomáš come with a tape measure. Max measures the depth, Tomáš writes the numbers down. Then Max does a test: he walks through the snow next to the trail. His prints are big, but not as deep.\n\n“The result is clear,” says Tomáš. “A small person with a lot of weight? That doesn't fit.” Jonas nods slowly. “One print is not enough. We need more clues.”",
+      "words": [
+        [
+          "das Ergebnis",
+          "result",
+          "výsledok"
+        ],
+        [
+          "ausreichend",
+          "enough",
+          "dostatočný"
+        ],
+        [
+          "in die Hocke gehen (er geht in die Hocke)",
+          "to crouch",
+          "čupnúť si"
+        ],
+        [
+          "der Abdruck",
+          "print",
+          "odtlačok"
+        ],
+        [
+          "das Maßband",
+          "tape measure",
+          "meter"
+        ],
+        [
+          "messen (er misst)",
+          "to measure",
+          "merať"
+        ],
+        [
+          "der Hinweis",
+          "clue",
+          "stopa, indícia"
+        ]
+      ],
+      "note_en": "in die Hocke gehen; als ob + verb at the end (getragen hat); separable verb: schreibt ... auf",
+      "image": "winter3.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "w4",
+      "title_de": "Der weiße Geist",
+      "title_en": "The white ghost",
+      "de": "Am Nachmittag kommt Herr Gruber, der neue Nachtwächter. Er ist müde und schlecht gelaunt. „Ich sage euch was“, brummt er. „Um Mitternacht habe ich eine weiße Gestalt gesehen. Sie war auf dem Dach, hoch über den Ständen. Es hat ausgesehen, als ob sie geschwebt ist.“\n\nMax wird blass. „Ein Geist! Ich bin überzeugt. Der Markt ist verflucht!“ Tomáš lacht laut. „Max, du hast Angst vor einem Bettlaken.“\n\nJonas lacht nicht. Er schaut zu den Dächern hinauf. „Geister tragen keine Geldkassetten“, sagt er leise. „Aber Menschen schon.“",
+      "en": "In the afternoon Herr Gruber, the new night watchman, arrives. He is tired and in a bad mood. “I'll tell you something,” he grumbles. “At midnight I saw a white figure. It was on the roof, high above the stalls. It looked as if it was floating.”\n\nMax goes pale. “A ghost! I'm convinced. The market is cursed!” Tomáš laughs loudly. “Max, you're afraid of a bedsheet.”\n\nJonas does not laugh. He looks up at the roofs. “Ghosts don't carry cash boxes,” he says quietly. “But people do.”",
+      "words": [
+        [
+          "überzeugt",
+          "convinced",
+          "presvedčený"
+        ],
+        [
+          "der Nachtwächter",
+          "night watchman",
+          "nočný strážnik"
+        ],
+        [
+          "schlecht gelaunt",
+          "grumpy",
+          "nevrlý"
+        ],
+        [
+          "brummen",
+          "to grumble",
+          "zavrčať"
+        ],
+        [
+          "die Gestalt",
+          "figure",
+          "postava"
+        ],
+        [
+          "schweben",
+          "to float",
+          "vznášať sa"
+        ],
+        [
+          "blass",
+          "pale",
+          "bledý"
+        ],
+        [
+          "verflucht",
+          "cursed",
+          "prekliaty"
+        ],
+        [
+          "das Bettlaken",
+          "bedsheet",
+          "plachta"
+        ]
+      ],
+      "note_en": "als ob + Perfekt. Austrian/South German: es hat ausgesehen, ist geschwebt (Germany: es sah aus, hat geschwebt)",
+      "image": "winter4.jpg"
+    },
+    {
+      "type": "order",
+      "id": "g1",
+      "reward": 15,
+      "title_en": "Put the dialogue in order",
+      "intro_en": "What was said at the market? Tap the lines in the order they were said.",
+      "lines": [
+        [
+          "Lena",
+          "Das ist unmöglich. Es sieht aus, als ob der Dieb weggeflogen ist."
+        ],
+        [
+          "Jonas",
+          "Komisch. Es sieht aus, als ob jemand etwas Schweres getragen hat."
+        ],
+        [
+          "Tomáš",
+          "Das Ergebnis ist klar. Eine kleine Person mit großem Gewicht? Das passt nicht."
+        ],
+        [
+          "Jonas",
+          "Ein Abdruck ist nicht ausreichend. Wir brauchen mehr Hinweise."
+        ],
+        [
+          "Herr Gruber",
+          "Ich sage euch was. Um Mitternacht habe ich eine weiße Gestalt gesehen."
+        ],
+        [
+          "Max",
+          "Ein Geist! Ich bin überzeugt. Der Markt ist verflucht!"
+        ],
+        [
+          "Jonas",
+          "Geister tragen keine Geldkassetten. Aber Menschen schon."
+        ]
+      ],
+      "translation_en": [
+        "That's impossible. It looks as if the thief flew away.",
+        "Strange. It looks as if someone carried something heavy.",
+        "The result is clear. A small person with a lot of weight? That doesn't fit.",
+        "One print is not enough. We need more clues.",
+        "I'll tell you something. At midnight I saw a white figure.",
+        "A ghost! I'm convinced. The market is cursed!",
+        "Ghosts don't carry cash boxes. But people do."
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "w5",
+      "title_de": "Katzenpfoten",
+      "title_en": "Cat paws",
+      "de": "Lenas Katze Mausi spaziert über den Schnee. Ihre kleinen Pfoten machen eine Spur – nicht weg vom Stand, sondern nach oben, über einen Stapel Kisten bis zum Dach.\n\nJonas folgt der Katzenspur mit den Augen. Dann sieht er es: Auf dem Dach fehlt der Schnee in einem langen Streifen. Der Streifen beginnt auf dem Dach von Wimmers Stand und endet genau über Lenas Kasse.\n\n„Das ist der Zusammenhang!“, ruft Jonas. „Was war der Zweck von diesem Streifen? Ganz einfach: Jemand ist über die Dächer gekommen.“ Mausi miaut, als ob sie das schon lange weiß.",
+      "en": "Lena's cat Mausi strolls across the snow. Her little paws make a trail – not away from the stall, but upwards, over a stack of crates up to the roof.\n\nJonas follows the cat's trail with his eyes. Then he sees it: on the roof the snow is missing in a long strip. The strip begins on the roof of Wimmer's stall and ends exactly above Lena's till.\n\n“That's the connection!” Jonas calls. “What was the purpose of this strip? Quite simple: someone came over the roofs.” Mausi meows as if she has known that for a long time.",
+      "words": [
+        [
+          "der Zusammenhang",
+          "connection",
+          "súvislosť"
+        ],
+        [
+          "der Zweck",
+          "purpose",
+          "účel"
+        ],
+        [
+          "die Pfote",
+          "paw",
+          "labka"
+        ],
+        [
+          "der Stapel",
+          "stack",
+          "kopa"
+        ],
+        [
+          "die Kiste",
+          "crate",
+          "debna"
+        ],
+        [
+          "fehlen",
+          "to be missing",
+          "chýbať"
+        ],
+        [
+          "der Streifen",
+          "strip",
+          "pás"
+        ]
+      ],
+      "note_en": "als ob + verb at the end (weiß); Perfekt with sein: ist ... gekommen",
+      "image": "winter5.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "w6",
+      "title_de": "Zwei Schritte in einem",
+      "title_en": "Two steps in one",
+      "de": "Am Abend sitzen Jonas, Max und Tomáš beim Punsch. Jonas legt das Foto von der Spur auf den Tisch. „Erinnert ihr euch? Die Abdrücke waren zu tief.“\n\n„Der Dieb ist über das Dach gekommen“, erklärt Jonas. „Dann ist er mit der schweren Kassette rückwärts gegangen, genau in seinen alten Abdrücken. Jeder Abdruck hat also zwei Schritte: einen nach vorne, einen zurück. Deshalb sind sie so tief. Die Spur sieht aus, als ob sie nur in eine Richtung geht. Aber das ist ein Trick.“\n\nTomáš pfeift. „Und der Geist?“ Jonas lächelt. „Ein Mensch mit einem weißen Bettlaken. Gegen die Kälte. Und gegen neugierige Augen.“ Max ist ein bisschen enttäuscht.",
+      "en": "In the evening Jonas, Max and Tomáš sit together over their punch. Jonas puts the photo of the trail on the table. “Do you remember? The prints were too deep.”\n\n“The thief came over the roof,” Jonas explains. “Then he walked backwards with the heavy cash box, exactly in his old prints. So every print has two steps: one forwards, one back. That's why they are so deep. The trail looks as if it only goes in one direction. But that is a trick.”\n\nTomáš whistles. “And the ghost?” Jonas smiles. “A person with a white bedsheet. Against the cold. And against curious eyes.” Max is a little disappointed.",
+      "words": [
+        [
+          "rückwärts",
+          "backwards",
+          "dozadu"
+        ],
+        [
+          "der Schritt",
+          "step",
+          "krok"
+        ],
+        [
+          "die Richtung",
+          "direction",
+          "smer"
+        ],
+        [
+          "pfeifen (er pfeift)",
+          "to whistle",
+          "zapískať"
+        ],
+        [
+          "neugierig",
+          "curious",
+          "zvedavý"
+        ],
+        [
+          "enttäuscht",
+          "disappointed",
+          "sklamaný"
+        ]
+      ],
+      "note_en": "als ob + verb at the end (geht); Perfekt with sein: ist ... gegangen; Deshalb + verb second",
+      "image": "winter6.jpg"
+    },
+    {
+      "type": "gap",
+      "id": "g2",
+      "reward": 15,
+      "title_en": "Fill in the missing word",
+      "intro_en": "Type the missing word. Capital letters don't matter, and you can write ae, oe, ue and ss instead of ä, ö, ü and ß.",
+      "items": [
+        {
+          "before": "Es sieht aus, als ob der Dieb",
+          "after": "ist.",
+          "answers": [
+            "weggeflogen"
+          ],
+          "hint_en": "It looks as if the thief flew away.",
+          "word_en": "flown away (past participle of wegfliegen)"
+        },
+        {
+          "before": "Jeder hat eine",
+          "after": ".",
+          "answers": [
+            "Ausrede"
+          ],
+          "hint_en": "Everyone has an excuse.",
+          "word_en": "excuse"
+        },
+        {
+          "before": "Aber jemand hatte eine",
+          "after": ".",
+          "answers": [
+            "Absicht"
+          ],
+          "hint_en": "But someone had an intention.",
+          "word_en": "intention"
+        },
+        {
+          "before": "Das",
+          "after": "ist klar.",
+          "answers": [
+            "Ergebnis"
+          ],
+          "hint_en": "The result is clear.",
+          "word_en": "result"
+        },
+        {
+          "before": "Die Spur sieht aus, als ob sie nur in eine",
+          "after": "geht.",
+          "answers": [
+            "Richtung"
+          ],
+          "hint_en": "The trail looks as if it only goes in one direction.",
+          "word_en": "direction"
+        }
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "w7",
+      "title_de": "Florian",
+      "title_en": "Florian",
+      "de": "Am nächsten Morgen geht Jonas zu Florian. Er schaut auf die nassen Schuhe, Größe 38. „Florian, ich glaube, du weißt etwas über die Kassette.“\n\nFlorian schaut auf den Boden. Lange sagt er nichts. Dann flüstert er: „Ich wollte ein Geschenk für meine Mama kaufen. Sie arbeitet den ganzen Winter am Stand, jeden Tag, auch wenn es kalt ist. Ich wollte das Geld zurückbringen. Wirklich.“\n\nLena kommt dazu. Sie ist nicht wütend, nur traurig. „Florian, ich habe gedacht, du bist zuverlässig.“ Florian hat Tränen in den Augen. „Es tut mir leid.“",
+      "en": "The next morning Jonas goes to Florian. He looks at the wet shoes, size 38. “Florian, I think you know something about the cash box.”\n\nFlorian looks at the ground. For a long time he says nothing. Then he whispers: “I wanted to buy a present for my mum. She works at the stall all winter, every day, even when it's cold. I wanted to bring the money back. Really.”\n\nLena joins them. She is not angry, only sad. “Florian, I thought you were reliable.” Florian has tears in his eyes. “I'm sorry.”",
+      "words": [
+        [
+          "zuverlässig",
+          "reliable",
+          "spoľahlivý"
+        ],
+        [
+          "der Boden",
+          "ground",
+          "zem"
+        ],
+        [
+          "zurückbringen",
+          "to bring back",
+          "vrátiť"
+        ],
+        [
+          "wütend",
+          "angry",
+          "nahnevaný"
+        ],
+        [
+          "die Träne",
+          "tear",
+          "slza"
+        ]
+      ],
+      "note_en": "Ich wollte + infinitive at the end; separable verb zurückbringen; Perfekt: ich habe gedacht",
+      "image": "winter7.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "w8",
+      "title_de": "Eine warme Mahlzeit",
+      "title_en": "A warm meal",
+      "de": "Florian bringt die Kassette zurück. Es fehlt kein Euro. Am Abend sitzen Lena und die Familie Wimmer zusammen am Stand und essen eine warme Mahlzeit: Gulasch mit Brot und heißem Punsch.\n\nLena hat eine Idee. „Florian, ich brauche Hilfe am Stand. Wenn du bei mir arbeitest, verdienst du das Geld für das Geschenk – ehrlich.“ Florian strahlt. Seine Mama umarmt ihn.\n\nJonas reibt sich die kalten Hände. „An die Kälte gewöhne ich mich nie.“ Max grinst. „Aber an den Ruhm schon!“ Zu Hause stellt Jonas ein neues Foto auf sein Regal: die doppelte Spur im Schnee.",
+      "en": "Florian brings the cash box back. Not a single euro is missing. In the evening Lena and the Wimmer family sit together at the stall and eat a warm meal: goulash with bread and hot punch.\n\nLena has an idea. “Florian, I need help at the stall. If you work for me, you will earn the money for the present – honestly.” Florian beams. His mum hugs him.\n\nJonas rubs his cold hands. “I will never get used to the cold.” Max grins. “But to the fame, you will!” At home Jonas puts a new photo on his shelf: the double trail in the snow.",
+      "words": [
+        [
+          "die Mahlzeit",
+          "meal",
+          "jedlo"
+        ],
+        [
+          "sich gewöhnen an (er gewöhnt sich daran)",
+          "to get used to",
+          "zvyknúť si na"
+        ],
+        [
+          "verdienen",
+          "to earn",
+          "zarobiť"
+        ],
+        [
+          "ehrlich",
+          "honest(ly)",
+          "poctivo"
+        ],
+        [
+          "strahlen",
+          "to beam",
+          "žiariť"
+        ],
+        [
+          "umarmen",
+          "to hug",
+          "objať"
+        ],
+        [
+          "der Ruhm",
+          "fame",
+          "sláva"
+        ],
+        [
+          "das Regal",
+          "shelf",
+          "polica"
+        ]
+      ],
+      "note_en": "sich gewöhnen an + Akkusativ (an die Kälte); wenn + verb at the end (wenn du bei mir arbeitest)",
+      "image": "winter8.jpg"
+    },
+    {
+      "type": "puzzle",
+      "id": "g3",
+      "reward": 15,
+      "title_en": "Build the sentence",
+      "intro_en": "Put the word pieces in the right order to make a German sentence.",
+      "items": [
+        {
+          "pieces": [
+            "Max misst die Tiefe,",
+            "Tomáš",
+            "schreibt",
+            "die Zahlen",
+            "auf"
+          ],
+          "translation_en": "Max measures the depth, Tomáš writes the numbers down."
+        },
+        {
+          "pieces": [
+            "Jemand",
+            "ist",
+            "über die Dächer",
+            "gekommen"
+          ],
+          "translation_en": "Someone came over the roofs."
+        },
+        {
+          "pieces": [
+            "Dann",
+            "ist",
+            "er",
+            "mit der schweren Kassette",
+            "rückwärts",
+            "gegangen"
+          ],
+          "translation_en": "Then he walked backwards with the heavy cash box."
+        },
+        {
+          "pieces": [
+            "Mausi miaut,",
+            "als ob",
+            "sie",
+            "das",
+            "schon lange",
+            "weiß"
+          ],
+          "translation_en": "Mausi meows as if she has known that for a long time."
+        },
+        {
+          "pieces": [
+            "Florian",
+            "bringt",
+            "die Kassette",
+            "zurück"
+          ],
+          "translation_en": "Florian brings the cash box back."
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "id": "g4",
+      "reward": 10,
+      "title_en": "Unscramble the word",
+      "intro_en": "Put the letters in order. You can type ue, oe, ae and ss for ü, ö, ä and ß.",
+      "items": [
+        {
+          "word": "Zusammenhang",
+          "hint_en": "connection (how the clues fit together)"
+        },
+        {
+          "word": "zuverlässig",
+          "hint_en": "reliable (you can count on them)"
+        },
+        {
+          "word": "ausreichend",
+          "hint_en": "enough, sufficient"
+        },
+        {
+          "word": "Mahlzeit",
+          "hint_en": "meal (a warm one at the stall)"
+        }
+      ]
+    }
+  ],
+  "bonus": {
+    "type": "scene",
+    "id": "bonus",
+    "price": 20,
+    "image": "bonus-ep2.jpg",
+    "title_de": "Mausis Bett",
+    "title_en": "Mausi's bed",
+    "de": "Am Heiligabend ist der Christkindlmarkt ganz still, und es schneit leise. Lena schließt ihren Stand ab, aber Mausi ist nirgends zu sehen. Jonas sucht lange. Schließlich findet er die Katze: Sie schläft tief in der leeren Geldkassette auf dem Tisch. „Das Geld ist schon zu Hause“, sagt Lena und lächelt, „aber Mausi hat ein neues Bett.“ Jonas streichelt sie vorsichtig und flüstert: „Schlaf gut, Mausi.“",
+    "en": "On Christmas Eve the Christkindlmarkt is completely quiet, and it is snowing softly. Lena locks up her stall, but Mausi is nowhere to be seen. Jonas searches for a long time. Finally he finds the cat: she is sleeping deeply in the empty cash box on the table. “The money is already at home,” says Lena with a smile, “but Mausi has a new bed.” Jonas strokes her carefully and whispers: “Sleep well, Mausi.”",
+    "words": [
+      [
+        "der Heiligabend",
+        "Christmas Eve",
+        "Štedrý večer"
+      ],
+      [
+        "nirgends",
+        "nowhere",
+        "nikde"
+      ],
+      [
+        "schließlich",
+        "finally, in the end",
+        "nakoniec"
+      ],
+      [
+        "streicheln (er streichelt)",
+        "to stroke, to pet",
+        "hladkať"
+      ]
+    ],
+    "note_en": "nirgends ... zu sehen = nowhere to be seen; separable verb schließt ... ab; Schließlich + verb second"
+  }
+}

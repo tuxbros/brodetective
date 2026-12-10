@@ -1,0 +1,488 @@
+{
+  "id": "ep0",
+  "title_de": "Die verschwundene Tasche",
+  "title_en": "The Missing Bag",
+  "level": "B1",
+  "season": "sommer",
+  "pilot": true,
+  "finish_en": "Jonas found Max's bag, and now he has his first detective office.",
+  "steps": [
+    {
+      "type": "scene",
+      "id": "p1",
+      "title_de": "Im Fitnessstudio",
+      "title_en": "At the gym",
+      "de": "Am Samstagmorgen trainiert Jonas mit seinem Freund Tomáš im Fitnessstudio. Es ist voll, und alle Geräte sind besetzt. Deshalb sagt Tomáš: „Komm, wir wechseln uns an der Bank ab!“ Jetzt macht er seine Wiederholungen, und Jonas wartet geduldig.",
+      "en": "On Saturday morning, Jonas is working out at the gym with his friend Tomáš. It is crowded, and all the machines are taken. So Tomáš says: “Come on, let's take turns on the bench!” Now he does his repetitions, and Jonas waits patiently.",
+      "words": [
+        [
+          "besetzt",
+          "occupied, taken",
+          "obsadený"
+        ],
+        [
+          "sich abwechseln (wir wechseln uns ab)",
+          "to take turns",
+          "striedať sa"
+        ],
+        [
+          "geduldig",
+          "patient(ly)",
+          "trpezlivý, trpezlivo"
+        ],
+        [
+          "die Wiederholung",
+          "repetition (rep)",
+          "opakovanie"
+        ]
+      ],
+      "note_en": "separable verb split (wir wechseln uns ab); Jetzt + verb second; deshalb + verb second",
+      "image": "pilot1.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "p2",
+      "title_de": "Max hat ein Problem",
+      "title_en": "Max has a problem",
+      "de": "Plötzlich rennt Max herein und sieht aus, als ob er einen Geist gesehen hat. „Meine Sporttasche ist verschwunden!“, ruft er. „Ich habe sie vorhin neben den Notausgang gestellt, und jetzt ist sie weg!“ Tomáš lacht: „Vielleicht hat sie jemand mitgenommen, weil sie so hässlich ist.“",
+      "en": "Suddenly Max comes running in and looks as if he has seen a ghost. “My gym bag has disappeared!” he shouts. “I put it next to the emergency exit a while ago, and now it's gone!” Tomáš laughs: “Maybe someone took it because it's so ugly.”",
+      "words": [
+        [
+          "verschwinden (verschwunden)",
+          "to disappear (disappeared)",
+          "zmiznúť (zmizol)"
+        ],
+        [
+          "die Sporttasche",
+          "gym bag",
+          "športová taška"
+        ],
+        [
+          "vorhin",
+          "a moment ago",
+          "pred chvíľou"
+        ],
+        [
+          "hässlich",
+          "ugly",
+          "škaredý"
+        ]
+      ],
+      "note_en": "als ob + conjugated verb at the end; weil + verb-final. Written German often uses Konjunktiv II: als ob er einen Geist gesehen hätte.",
+      "image": "pilot2.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "p3",
+      "title_de": "Lena kommt",
+      "title_en": "Lena arrives",
+      "de": "Gerade kommt Lena mit einem Sackerl voller Semmeln herein, wie jeden Samstag. „Ich bin überzeugt, dass jemand meine Tasche gestohlen hat!“, sagt Max. Jonas legt ihm die Hand auf die Schulter: „Übertreib nicht, wir lösen das mit Geduld.“ Dann stellt er ruhig die erste Frage.",
+      "en": "Just then Lena comes in with a bag of bread rolls, as she does every Saturday. “I'm convinced that someone has stolen my bag!” says Max. Jonas puts a hand on his shoulder: “Don't exaggerate, we'll solve this with patience.” Then he calmly asks the first question.",
+      "words": [
+        [
+          "das Sackerl (Austrian)",
+          "paper/plastic bag (Germany: die Tüte)",
+          "vrecúško, taška"
+        ],
+        [
+          "die Semmel (Austrian/Bavarian)",
+          "bread roll",
+          "žemľa"
+        ],
+        [
+          "überzeugt",
+          "convinced",
+          "presvedčený"
+        ],
+        [
+          "übertreiben",
+          "to exaggerate",
+          "preháňať"
+        ],
+        [
+          "die Geduld",
+          "patience",
+          "trpezlivosť"
+        ]
+      ],
+      "note_en": "dass + verb-final (Perfekt: gestohlen hat); dative ihm; Dann + verb second; mit Geduld",
+      "image": "pilot3.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "p4",
+      "title_de": "Die Spur",
+      "title_en": "The clue",
+      "de": "Jonas geht mit Max zum Notausgang, vor dem die Tasche gestanden hat. Dort geht er vorsichtig in die Hocke und sieht zwei schwarze Streifen auf dem Boden, die zum Empfang führen. „Ich war es nicht, und das ist keine Ausrede!“, ruft Tomáš. Jonas lächelt: „Keine Sorge, Tomáš, ich verdächtige dich nicht.“",
+      "en": "Jonas goes with Max to the emergency exit, where the bag had been standing. There he carefully crouches down and sees two black streaks on the floor that lead to the reception desk. “It wasn't me, and that's not an excuse!” shouts Tomáš. Jonas smiles: “Don't worry, Tomáš, I don't suspect you.”",
+      "words": [
+        [
+          "der Notausgang",
+          "emergency exit",
+          "núdzový východ"
+        ],
+        [
+          "in die Hocke gehen (er geht in die Hocke)",
+          "to crouch down",
+          "čupnúť si"
+        ],
+        [
+          "vorsichtig",
+          "careful(ly)",
+          "opatrný, opatrne"
+        ],
+        [
+          "der Streifen",
+          "streak, stripe",
+          "pruh"
+        ],
+        [
+          "der Empfang",
+          "reception desk",
+          "recepcia"
+        ],
+        [
+          "die Ausrede",
+          "excuse",
+          "výhovorka"
+        ]
+      ],
+      "note_en": "mit + dative (mit Max ... zum Notausgang); Dort + verb second; relative clauses with verb at the end",
+      "image": "pilot4.jpg"
+    },
+    {
+      "type": "order",
+      "id": "g1",
+      "reward": 15,
+      "title_en": "Put the dialogue in order",
+      "intro_en": "Jonas questions Max about the missing bag. Tap the lines in the order they were said.",
+      "lines": [
+        [
+          "Jonas",
+          "Wo genau hast du deine Tasche zuletzt gesehen?"
+        ],
+        [
+          "Max",
+          "Neben dem Notausgang, aber jetzt ist sie nicht mehr da."
+        ],
+        [
+          "Jonas",
+          "Dann sehen wir uns den Boden an. Siehst du die schwarzen Streifen?"
+        ],
+        [
+          "Max",
+          "Ja! Sie führen zum Empfang. Hat jemand sie dorthin gezogen?"
+        ],
+        [
+          "Jonas",
+          "Genau das finden wir jetzt heraus. Komm mit!"
+        ]
+      ],
+      "translation_en": [
+        "Where exactly did you last see your bag?",
+        "Next to the emergency exit, but now it isn't there any more.",
+        "Then let's take a look at the floor. Can you see the black streaks?",
+        "Yes! They lead to the reception desk. Did someone drag it there?",
+        "That's exactly what we're going to find out. Come with me!"
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "p5",
+      "title_de": "Am Empfang",
+      "title_en": "At the reception desk",
+      "de": "Am Empfang steht Frau Huber, die Trainerin, und lächelt entschuldigend. „Die Tasche ist neben dem Notausgang gestanden“, erklärt sie, „und das ist verboten. Deshalb habe ich sie hinter den Tresen verschoben, aber ich habe vergessen, es dir zu sagen.“ Sie holt die schwarze Tasche hervor und gibt sie ihm zurück.",
+      "en": "At the reception desk stands Mrs Huber, the trainer, smiling apologetically. “The bag was standing next to the emergency exit,” she explains, “and that is not allowed. So I moved it behind the counter, but I forgot to tell you.” She brings out the black bag and hands it back to him.",
+      "words": [
+        [
+          "verschieben (verschoben)",
+          "to move, shift (also: to postpone)",
+          "posunúť (aj: odložiť)"
+        ],
+        [
+          "der Tresen",
+          "counter",
+          "pult"
+        ],
+        [
+          "verboten",
+          "forbidden, not allowed",
+          "zakázaný"
+        ],
+        [
+          "hervorholen (sie holt ... hervor)",
+          "to bring out, pull out",
+          "vytiahnuť"
+        ]
+      ],
+      "note_en": "separable verb split (holt ... hervor); dative dir, ihm; verb-final in zu-Infinitiv; Austrian/South German: ist gestanden (Germany: hat gestanden / stand)",
+      "image": "pilot5.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "p6",
+      "title_de": "Aufgeatmet",
+      "title_en": "Phew",
+      "de": "Max atmet auf und setzt sich erschöpft auf die Bank, als ob er gerade zehn Kilometer gelaufen ist. „Mir tun die Beine weh, so schnell bin ich noch nie gerannt“, sagt er. Lena reicht ihm eine Semmel: „Die ist für dich. Ausnahmsweise darfst du sie vor dem Training essen.“",
+      "en": "Max breathes a sigh of relief and sits down on the bench, exhausted, as if he has just run ten kilometres. “My legs hurt, I've never run so fast before,” he says. Lena hands him a bread roll: “This one is for you. Just this once you may eat it before training.”",
+      "words": [
+        [
+          "erschöpft",
+          "exhausted",
+          "vyčerpaný"
+        ],
+        [
+          "wehtun (Mir tun die Beine weh.)",
+          "to hurt (My legs hurt.)",
+          "bolieť (Bolia ma nohy.)"
+        ],
+        [
+          "ausnahmsweise",
+          "as an exception, just this once",
+          "výnimočne"
+        ],
+        [
+          "aufatmen (er atmet auf)",
+          "to breathe a sigh of relief",
+          "vydýchnuť si"
+        ]
+      ],
+      "note_en": "als ob + conjugated verb at the end; wehtun split; dative mir, ihm; ausnahmsweise + verb second",
+      "image": "pilot6.jpg"
+    },
+    {
+      "type": "gap",
+      "id": "g2",
+      "reward": 15,
+      "title_en": "Fill in the missing word",
+      "intro_en": "Type the missing word. Capital letters don't matter, and you can write ae, oe, ue and ss instead of ä, ö, ü and ß.",
+      "items": [
+        {
+          "before": "Plötzlich rennt Max herein und sieht aus, als ob er einen Geist gesehen",
+          "after": ".",
+          "answers": [
+            "hat"
+          ],
+          "hint_en": "Max looks as if he has seen a ghost.",
+          "word_en": "has (helper verb, goes to the end after als ob)"
+        },
+        {
+          "before": "Vielleicht hat sie jemand mitgenommen, weil sie so hässlich",
+          "after": ".",
+          "answers": [
+            "ist"
+          ],
+          "hint_en": "Maybe someone took it because it's so ugly.",
+          "word_en": "is (verb goes to the end after weil)"
+        },
+        {
+          "before": "Ich bin überzeugt, dass jemand meine Tasche",
+          "after": "hat.",
+          "answers": [
+            "gestohlen"
+          ],
+          "hint_en": "I'm convinced that someone has stolen my bag.",
+          "word_en": "stolen (past participle of to steal)"
+        },
+        {
+          "before": "Deshalb habe ich sie hinter den Tresen",
+          "after": ".",
+          "answers": [
+            "verschoben"
+          ],
+          "hint_en": "So I moved it behind the counter.",
+          "word_en": "moved (past participle of to move, shift)"
+        },
+        {
+          "before": "Sie holt die schwarze Tasche hervor und gibt sie",
+          "after": "zurück.",
+          "answers": [
+            "ihm"
+          ],
+          "hint_en": "She brings out the black bag and hands it back to him.",
+          "word_en": "(to) him, dative pronoun"
+        }
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "p7",
+      "title_de": "Eine große Idee",
+      "title_en": "A big idea",
+      "de": "Lena strahlt: „Du hast Max den Tag gerettet! Du solltest Detektiv werden!“ Jonas lacht: „Ich? Ich bin doch nur ein Typ aus dem Fitnessstudio.“ „Du bist geduldig und vorsichtig, und du übernimmst Verantwortung“, sagt Lena. „Genau das braucht ein Detektiv.“",
+      "en": "Lena beams: “You saved Max's day! You should become a detective!” Jonas laughs: “Me? I'm just a guy from the gym.” “You are patient and careful, and you take responsibility,” says Lena. “That is exactly what a detective needs.”",
+      "words": [
+        [
+          "retten (gerettet)",
+          "to save, rescue",
+          "zachrániť"
+        ],
+        [
+          "die Verantwortung",
+          "responsibility",
+          "zodpovednosť"
+        ],
+        [
+          "Verantwortung übernehmen",
+          "to take responsibility",
+          "prevziať zodpovednosť"
+        ],
+        [
+          "der Typ (informal)",
+          "guy, bloke",
+          "chlap, týpek"
+        ]
+      ],
+      "note_en": "Perfekt (hast ... gerettet); jemandem den Tag retten (dative: Max); sollte + infinitive; set phrase Verantwortung übernehmen",
+      "image": "pilot7.jpg"
+    },
+    {
+      "type": "scene",
+      "id": "p8",
+      "title_de": "Das kleine Büro",
+      "title_en": "The little office",
+      "de": "Am Abend steht Jonas in seiner kleinen Wohnung und überlegt, ob er wirklich Detektiv werden soll. Dann holt er einen Zettel, schreibt „Detektivbüro Jonas“ darauf und hängt ihn an die Tür. Er fühlt sich plötzlich selbstbewusst, weil er endlich weiß, was er werden will. Auf dem Tisch steht noch nicht einmal eine Lampe, aber das ist ein Anfang!",
+      "en": "In the evening, Jonas stands in his small flat and wonders whether he should really become a detective. Then he fetches a slip of paper, writes “Detective Office Jonas” on it and hangs it on the door. He suddenly feels self-confident, because he finally knows what he wants to be. There isn't even a lamp on the table yet, but that is a start!",
+      "words": [
+        [
+          "selbstbewusst",
+          "self-confident",
+          "sebavedomý"
+        ],
+        [
+          "der Zettel",
+          "slip of paper, note",
+          "lístok"
+        ],
+        [
+          "überlegen, ob ...",
+          "to wonder / think about whether ...",
+          "rozmýšľať, či ..."
+        ],
+        [
+          "der Anfang",
+          "beginning, start",
+          "začiatok"
+        ]
+      ],
+      "note_en": "ob / weil + verb-final (incl. modal: werden soll, werden will); Dann + verb second; ihn",
+      "image": "pilot8.jpg"
+    },
+    {
+      "type": "puzzle",
+      "id": "g3",
+      "reward": 15,
+      "title_en": "Build the sentence",
+      "intro_en": "Put the word pieces in the right order to make a German sentence.",
+      "items": [
+        {
+          "pieces": [
+            "Dann",
+            "stellt",
+            "er",
+            "ruhig die erste Frage"
+          ],
+          "translation_en": "Then he calmly asks the first question."
+        },
+        {
+          "pieces": [
+            "Mir",
+            "tun",
+            "die Beine",
+            "weh"
+          ],
+          "translation_en": "My legs hurt."
+        },
+        {
+          "pieces": [
+            "Max ist erschöpft,",
+            "weil",
+            "er",
+            "so schnell",
+            "gerannt",
+            "ist"
+          ],
+          "translation_en": "Max is exhausted because he ran so fast."
+        },
+        {
+          "pieces": [
+            "Er sieht aus,",
+            "als ob",
+            "er",
+            "etwas",
+            "gefunden",
+            "hat"
+          ],
+          "translation_en": "He looks as if he has found something."
+        },
+        {
+          "pieces": [
+            "Jonas spricht",
+            "mit",
+            "der",
+            "Trainerin"
+          ],
+          "translation_en": "Jonas talks to the trainer."
+        }
+      ]
+    },
+    {
+      "type": "scramble",
+      "id": "g4",
+      "reward": 10,
+      "title_en": "Unscramble the word",
+      "intro_en": "Put the letters in order. You can type ue, oe, ae and ss for ü, ö, ä and ß.",
+      "items": [
+        {
+          "word": "Verantwortung",
+          "hint_en": "responsibility (what a detective takes)"
+        },
+        {
+          "word": "selbstbewusst",
+          "hint_en": "self-confident"
+        },
+        {
+          "word": "Ausrede",
+          "hint_en": "excuse"
+        },
+        {
+          "word": "abwechslungsreich",
+          "hint_en": "varied"
+        }
+      ]
+    }
+  ],
+  "bonus": {
+    "type": "scene",
+    "id": "bonus",
+    "price": 20,
+    "image": "bonus-ep0.jpg",
+    "title_de": "Ein Geschenk",
+    "title_en": "A present",
+    "de": "Am Sonntag klingeln Tomáš und Max an Jonas' Tür. Sie haben ihm ein Geschenk mitgebracht: eine alte Lupe vom Flohmarkt. „Falls Max wieder einmal seine Tasche verliert, weißt du ja, was zu tun ist“, sagt Tomáš und grinst. Jonas lacht und legt die Lupe auf den fast leeren Tisch, gleich neben sein Notizbuch.",
+    "en": "On Sunday, Tomáš and Max ring Jonas's doorbell. They have brought him a present: an old magnifying glass from the flea market. “If Max ever loses his bag again, you know what to do,” says Tomáš with a grin. Jonas laughs and puts the magnifying glass on the almost empty table, right next to his notebook.",
+    "words": [
+      [
+        "die Lupe",
+        "magnifying glass",
+        "lupa"
+      ],
+      [
+        "der Flohmarkt",
+        "flea market",
+        "blší trh"
+      ],
+      [
+        "mitbringen (sie haben ... mitgebracht)",
+        "to bring along",
+        "priniesť (so sebou)"
+      ],
+      [
+        "falls",
+        "in case, if",
+        "ak, v prípade, že"
+      ]
+    ],
+    "note_en": "falls + verb at the end (verliert); separable verb in Perfekt: mitgebracht; dative ihm"
+  }
+}

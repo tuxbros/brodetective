@@ -1,0 +1,403 @@
+{
+  "id": "ep1",
+  "title_de": "Der kopflose Reiter",
+  "title_en": "The Headless Rider",
+  "level": "B1",
+  "season": "herbst",
+  "steps": [
+    {
+      "type": "scene",
+      "id": "s1",
+      "image": "scene1.jpg",
+      "title_de": "Im Fitnessstudio",
+      "title_en": "At the gym",
+      "de": "Früh am Morgen trainiert Jonas im Fitnessstudio, denn Sport hilft ihm beim Nachdenken. Plötzlich vibriert sein Handy auf der Bank. „Jonas, hast du kurz Zeit?“, flüstert Lena am Telefon. „Ich muss dir unbedingt etwas erzählen, aber nicht am Telefon.“ Jonas legt die Hantel weg und nimmt sein Handtuch. „Gib mir zehn Minuten, dann bin ich bei der Bäckerei.“",
+      "en": "Early in the morning, Jonas is working out at the gym, because exercise helps him think. Suddenly his phone vibrates on the bench. “Jonas, do you have a minute?” Lena whispers on the phone. “I really have to tell you something, but not over the phone.” Jonas puts the dumbbell down and picks up his towel. “Give me ten minutes, then I'll be at the bakery.”",
+      "words": [
+        [
+          "die Hantel",
+          "dumbbell",
+          "činka"
+        ],
+        [
+          "flüstern",
+          "to whisper",
+          "šepkať"
+        ],
+        [
+          "unbedingt",
+          "absolutely, really",
+          "určite, nevyhnutne"
+        ]
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "s2",
+      "image": "scene2.jpg",
+      "title_de": "In der Bäckerei",
+      "title_en": "At the bakery",
+      "de": "Auf der Theke stehen Kürbissuppe und Zwetschkenfleck, aber heute kauft fast niemand etwas. Nur drei Kinder in Kostümen kommen herein und rufen: „Süßes oder Saures!“ Lena arbeitet schon seit fünf Uhr in der Bäckerei, aber heute sieht sie müde und blass aus. „Seit drei Nächten reitet ein Reiter ohne Kopf durch die Gassen“, sagt sie leise. „Hinter seinem Pferd brennt Feuer, und niemand traut sich mehr, nach Einbruch der Dunkelheit hinauszugehen.“ Jonas nimmt einen Schluck Kaffee und hebt eine Augenbraue. „Und du glaubst wirklich an Geister?“ „Ich weiß nicht, was ich glauben soll“, antwortet Lena. „Aber unsere Kunden bleiben weg, und Frau Berger macht sich große Sorgen um die Bäckerei.“",
+      "en": "Pumpkin soup and plum cake are on the counter, but today almost nobody buys anything. Only three kids in costumes come in and shout: “Trick or treat!” Lena has been working at the bakery since five o'clock, but today she looks tired and pale. “For three nights now, a rider without a head has been riding through the alleys,” she says quietly. “There's fire burning behind his horse, and nobody dares to go outside after dark any more.” Jonas takes a sip of coffee and raises an eyebrow. “And you really believe in ghosts?” “I don't know what to believe,” Lena answers. “But our customers are staying away, and Mrs Berger is very worried about the bakery.”",
+      "words": [
+        [
+          "blass",
+          "pale",
+          "bledý"
+        ],
+        [
+          "die Gasse",
+          "alley, narrow street",
+          "ulička"
+        ],
+        [
+          "sich Sorgen machen",
+          "to worry",
+          "robiť si starosti"
+        ],
+        [
+          "der Kürbis",
+          "pumpkin",
+          "tekvica"
+        ],
+        [
+          "das Kostüm",
+          "costume",
+          "kostým"
+        ],
+        [
+          "Süßes oder Saures!",
+          "trick or treat!",
+          "sladkosti, alebo figeľ!"
+        ],
+        [
+          "der Zwetschkenfleck (Austrian)",
+          "plum sheet cake",
+          "slivkový koláč"
+        ]
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "s3",
+      "image": "scene3.jpg",
+      "title_de": "Der Brunnen bei Nacht",
+      "title_en": "The well at night",
+      "de": "In der Nacht warten Jonas und Lena im Schatten des alten Torbogens am Marktplatz. Kurz vor Mitternacht erscheint ein großer, dünner Mann in einem schwarzen Mantel. Er stellt sich vor den Brunnen, hebt die Arme und murmelt Worte, die niemand versteht. Grüner Nebel steigt aus dem Wasser auf, und Lena hält den Atem an. „Das ist Herr Falk, der Besitzer der alten Mühle“, flüstert sie. „Was will er mitten in der Nacht hier?“ Jonas legt den Finger auf die Lippen: „Pst! Wir warten ab und beobachten ihn.“",
+      "en": "At night, Jonas and Lena wait in the shadow of the old archway on the market square. Shortly before midnight, a tall, thin man in a black coat appears. He stands in front of the well, raises his arms and mutters words that nobody understands. Green mist rises from the water, and Lena holds her breath. “That's Mr Falk, the owner of the old mill,” she whispers. “What does he want here in the middle of the night?” Jonas puts a finger to his lips: “Shh! We'll wait and watch him.”",
+      "words": [
+        [
+          "der Torbogen",
+          "archway",
+          "oblúková brána"
+        ],
+        [
+          "murmeln",
+          "to mutter",
+          "mrmlať"
+        ],
+        [
+          "der Besitzer",
+          "the owner",
+          "majiteľ"
+        ]
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "s4",
+      "image": "scene4.jpg",
+      "title_de": "Der Reiter",
+      "title_en": "The rider",
+      "de": "Plötzlich hört man lautes Hufgetrappel auf dem Kopfsteinpflaster. Aus der dunklen Gasse prescht ein schwarzes Pferd heraus, und auf seinem Rücken sitzt ein Reiter ohne Kopf. Hinter dem Pferd zieht sich eine lange Spur aus Feuer und Funken über die Straße. Fensterläden knallen auf, Hunde bellen, und Lena drückt sich fest an Jonas. Ein kleines Mädchen im Hexenkostüm lässt vor Schreck seinen Kürbis fallen. Er schützt sie mit dem Arm und beobachtet genau, wohin der Reiter verschwindet. Jonas schaut auf seine Taschenuhr: „Seltsam … meine Taschenuhr ist stehen geblieben. Die Batterie ist wohl leer. Aber ich habe sie erst gestern gewechselt.“ Dann ist alles still, nur der Geruch von Rauch hängt noch in der Luft.",
+      "en": "Suddenly you can hear loud hoofbeats on the cobblestones. A black horse bursts out of the dark alley, and on its back sits a rider without a head. Behind the horse, a long trail of fire and sparks stretches across the street. Shutters bang open, dogs bark, and Lena presses herself tightly against Jonas. A little girl in a witch costume drops her pumpkin in fright. He shields her with his arm and watches closely to see where the rider disappears. Jonas looks at his pocket watch: “Strange … my pocket watch has stopped. The battery is probably dead. But I only changed it yesterday.” Then everything is quiet, only the smell of smoke still hangs in the air.",
+      "words": [
+        [
+          "das Hufgetrappel",
+          "clatter of hooves",
+          "dupot kopýt"
+        ],
+        [
+          "der Funke",
+          "spark",
+          "iskra"
+        ],
+        [
+          "verschwinden",
+          "to disappear",
+          "zmiznúť"
+        ],
+        [
+          "seltsam",
+          "strange",
+          "zvláštny"
+        ],
+        [
+          "wohl",
+          "probably",
+          "asi"
+        ],
+        [
+          "wechseln (gewechselt)",
+          "to change",
+          "vymeniť (vymenil)"
+        ],
+        [
+          "die Hexe",
+          "witch",
+          "bosorka"
+        ],
+        [
+          "vor Schreck",
+          "in fright",
+          "od strachu"
+        ]
+      ]
+    },
+    {
+      "type": "order",
+      "id": "g1",
+      "reward": 20,
+      "title_en": "Put the dialogue in order",
+      "intro_en": "After the rider has gone, Jonas and Lena talk. Tap the lines in the order they were said.",
+      "lines": [
+        [
+          "Lena",
+          "Hast du das gesehen? Er hatte wirklich keinen Kopf!"
+        ],
+        [
+          "Jonas",
+          "Ich habe es gesehen, aber ich glaube nicht an Geister."
+        ],
+        [
+          "Lena",
+          "Und wie erklärst du dann das Feuer hinter dem Pferd?"
+        ],
+        [
+          "Jonas",
+          "Feuer kann man mit Öl machen. Morgen früh suchen wir nach Spuren."
+        ],
+        [
+          "Lena",
+          "Gut, aber ich komme mit und nehme meine Taschenlampe mit."
+        ]
+      ],
+      "translation_en": [
+        "Did you see that? He really had no head!",
+        "I saw it, but I don't believe in ghosts.",
+        "And how do you explain the fire behind the horse, then?",
+        "You can make fire with oil. Tomorrow morning we'll look for clues.",
+        "Fine, but I'm coming along and I'll bring my torch."
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "s5",
+      "image": "scene5.jpg",
+      "title_de": "Die Spuren",
+      "title_en": "The tracks",
+      "de": "Am nächsten Morgen kniet Jonas mit einer Lupe auf dem Pflaster. „Seltsam“, sagt er. „Geisterpferde hinterlassen normalerweise keine Hufabdrücke.“ Lena findet schwarzen Ruß und füllt ihn vorsichtig in ein kleines Glas. „Das riecht nach Petroleum, nicht nach Schwefel“, stellt sie fest. Die nassen Spuren führen genau in Richtung der alten Mühle am Ende der Straße. Jonas steht auf und lächelt: „Jetzt wird es interessant.“",
+      "en": "The next morning, Jonas kneels on the cobblestones with a magnifying glass. “Strange,” he says. “Ghost horses don't normally leave hoof prints.” Lena finds black soot and carefully puts it into a small jar. “This smells of paraffin, not of sulphur,” she notices. The wet tracks lead exactly towards the old mill at the end of the street. Jonas gets up and smiles: “Now it's getting interesting.”",
+      "words": [
+        [
+          "die Lupe",
+          "magnifying glass",
+          "lupa"
+        ],
+        [
+          "der Ruß",
+          "soot",
+          "sadze"
+        ],
+        [
+          "feststellen",
+          "to notice, to establish",
+          "zistiť, skonštatovať"
+        ]
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "s6",
+      "image": "scene6.jpg",
+      "title_de": "Der Stall",
+      "title_en": "The stable",
+      "de": "Hinter der Mühle steht ein alter Stall, dessen Tür nicht richtig geschlossen ist. Vorsichtig schleichen Jonas und Lena hinein. Drinnen steht ein schwarzes Pferd, und an einem Haken hängt ein langer Umhang mit hohem Kragen. In der Ecke lehnt eine Stange mit einer Fackel an der Wand, daneben stehen Kanister mit Öl und eine Flasche mit grünem Pulver. Neben dem Umhang liegt eine Maske aus dem Kostümladen. Das Preisschild hängt noch dran. „Ein echter Geist kauft seine Maske nicht im Laden“, sagt Jonas leise. „Der Reiter hatte seinen Kopf gar nicht verloren“, sagt er dann grinsend. „Er hat ihn einfach hinter dem hohen Kragen versteckt.“ Lena riecht an der Flasche: „Das ist Pulver für Bühnennebel!“",
+      "en": "Behind the mill there is an old stable whose door isn't properly closed. Carefully, Jonas and Lena sneak inside. A black horse stands in there, and a long cloak with a high collar hangs on a hook. In the corner a pole with a flaming torch leans against the wall, and next to it are canisters of oil and a bottle of green powder. Next to the cloak lies a mask from the costume shop. The price tag is still on it. “A real ghost doesn't buy his mask in a shop,” Jonas says quietly. “The rider didn't lose his head at all,” he then says with a grin. “He just hid it behind the high collar.” Lena sniffs the bottle: “This is powder for stage fog!”",
+      "words": [
+        [
+          "schleichen",
+          "to sneak",
+          "zakrádať sa"
+        ],
+        [
+          "der Umhang",
+          "cloak",
+          "plášť"
+        ],
+        [
+          "der Kragen",
+          "collar",
+          "golier"
+        ],
+        [
+          "die Maske",
+          "mask",
+          "maska"
+        ],
+        [
+          "das Preisschild",
+          "price tag",
+          "cenovka"
+        ]
+      ]
+    },
+    {
+      "type": "gap",
+      "id": "g2",
+      "reward": 20,
+      "title_en": "Fill in the missing word",
+      "intro_en": "Type the missing word. Capital letters don't matter, and you can write ae, oe, ue and ss instead of ä, ö, ü and ß.",
+      "items": [
+        {
+          "before": "Seit drei Nächten",
+          "after": "ein Reiter ohne Kopf durch die Gassen.",
+          "answers": [
+            "reitet"
+          ],
+          "hint_en": "For three nights now, a rider without a head has been riding through the alleys. (to ride)",
+          "word_en": "rides (to ride)"
+        },
+        {
+          "before": "Das riecht nach Petroleum, nicht nach",
+          "after": ".",
+          "answers": [
+            "Schwefel"
+          ],
+          "hint_en": "This smells of paraffin, not of sulphur.",
+          "word_en": "sulphur"
+        },
+        {
+          "before": "Die nassen Spuren führen genau in Richtung der alten",
+          "after": ".",
+          "answers": [
+            "Mühle"
+          ],
+          "hint_en": "The wet tracks lead towards the old mill.",
+          "word_en": "mill"
+        },
+        {
+          "before": "",
+          "after": "knallen auf, Hunde bellen.",
+          "answers": [
+            "Fensterläden"
+          ],
+          "hint_en": "Shutters bang open, dogs bark. (window shutters, plural)",
+          "word_en": "window shutters (plural)"
+        },
+        {
+          "before": "Frau Berger macht sich große",
+          "after": "um die Bäckerei.",
+          "answers": [
+            "Sorgen"
+          ],
+          "hint_en": "Mrs Berger is very worried about the bakery.",
+          "word_en": "worries"
+        }
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "s7",
+      "image": "scene7.jpg",
+      "title_de": "Die Auflösung",
+      "title_en": "The solution",
+      "de": "Am Abend versammelt sich die ganze Stadt auf dem Marktplatz, und auch die Polizei ist gekommen. Jonas hält ein Blatt mit seinen Notizen in der Hand und erklärt: „Herr Falk wollte das Haus der Bäckerei billig kaufen. Deshalb hat er Angst verbreitet, damit Frau Berger die Bäckerei verkauft.“ Herr Falk senkt den Kopf und sagt leise: „Ohne Kunden hätte sie die Bäckerei bald aufgegeben.“ Nach einer Pause sagt er noch leiser: „Aber das grüne Licht am Himmel … das war ich nicht. Ich war genauso überrascht wie ihr.“ Der Polizist nimmt den Umhang und die Fackel mit, und die Leute können kaum glauben, was sie hören. Lena atmet erleichtert auf.",
+      "en": "In the evening the whole town gathers on the market square, and the police have come too. Jonas holds a sheet with his notes in his hand and explains: “Mr Falk wanted to buy the bakery's building cheaply. That's why he spread fear, so that Mrs Berger would sell the bakery.” Mr Falk lowers his head and says quietly: “Without customers she would soon have given up the bakery.” After a pause he says, even more quietly: “But the green light in the sky … that wasn't me. I was just as surprised as you.” The policeman takes the cloak and the flaming torch with him, and the people can hardly believe what they hear. Lena breathes a sigh of relief.",
+      "words": [
+        [
+          "sich versammeln",
+          "to gather",
+          "zhromaždiť sa"
+        ],
+        [
+          "Angst verbreiten",
+          "to spread fear",
+          "šíriť strach"
+        ],
+        [
+          "erleichtert",
+          "relieved",
+          "uľavený"
+        ]
+      ]
+    },
+    {
+      "type": "scene",
+      "id": "s8",
+      "image": "scene8.jpg",
+      "title_de": "Frische Semmeln",
+      "title_en": "Fresh rolls",
+      "de": "Ein paar Tage später sind alle Tische vor der Bäckerei wieder besetzt. Lena überreicht Jonas ein Sackerl voller frischer Semmeln. „Die sind für dich, du hast unsere Stadt gerettet!“ Jonas lacht: „Ich habe nur geholfen. Aber für Semmeln löse ich jeden Fall.“ Am Abend feiern alle zusammen ein spätes Halloween in der Bäckerei. Und wer trägt einen Umhang mit hohem Kragen? Natürlich Jonas. Bis zum nächsten Abenteuer muss er allerdings weiter trainieren, sonst passen die Semmeln bald nicht mehr in seine Jacke.",
+      "en": "A few days later, all the tables in front of the bakery are taken again. Lena hands Jonas a bag full of fresh rolls. “These are for you, you saved our town!” Jonas laughs: “I only helped. But for rolls I'll solve any case.” In the evening everyone celebrates a late Halloween together in the bakery. And who wears a cloak with a high collar? Jonas, of course. Until the next adventure, however, he has to keep training, or the rolls won't fit into his jacket for long.",
+      "words": [
+        [
+          "das Sackerl (Austrian)",
+          "paper/plastic bag (Germany: die Tüte)",
+          "vrecúško, taška"
+        ],
+        [
+          "die Semmel (Austrian/Bavarian)",
+          "bread roll",
+          "žemľa"
+        ],
+        [
+          "überreichen",
+          "to hand over",
+          "odovzdať"
+        ],
+        [
+          "retten",
+          "to save, to rescue",
+          "zachrániť"
+        ]
+      ]
+    }
+  ],
+  "finish_en": "Jonas and Lena saved the bakery.",
+  "bonus": {
+    "type": "scene",
+    "id": "bonus",
+    "price": 20,
+    "image": "bonus-ep1.jpg",
+    "title_de": "Brot auf Rädern",
+    "title_en": "Bread on wheels",
+    "de": "Eine Woche später hört man wieder Hufgetrappel in der Gasse, aber diesmal hat niemand Angst. Das schwarze Pferd zieht einen kleinen Wagen voller Brot, und vorne sitzt Herr Falk – mit Kopf und mit ziemlich roten Ohren. Frau Berger hat entschieden, dass er einen Monat lang die Brötchen ausliefern muss, als Wiedergutmachung. „Er gewöhnt sich langsam daran“, sagt Lena und lacht, „und die Kinder lieben das Pferd.“",
+    "en": "A week later, the clatter of hooves can be heard in the alley again, but this time nobody is afraid. The black horse is pulling a small cart full of bread, and Mr Falk sits at the front – with his head, and with rather red ears. Mrs Berger has decided that he has to deliver the bread rolls for a month, to make amends. “He's slowly getting used to it,” says Lena and laughs, “and the children love the horse.”",
+    "words": [
+      [
+        "die Wiedergutmachung",
+        "making amends",
+        "náprava, odčinenie"
+      ],
+      [
+        "ausliefern",
+        "to deliver",
+        "rozvážať, doručovať"
+      ],
+      [
+        "sich gewöhnen an (er gewöhnt sich daran)",
+        "to get used to",
+        "zvyknúť si na"
+      ],
+      [
+        "der Wagen",
+        "cart, wagon",
+        "voz"
+      ]
+    ],
+    "note_en": "dass + verb-final with a modal (ausliefern muss); sich gewöhnen an → daran; separable verb: ausliefern"
+  },
+  "season_line": "Heute ist der 31. Oktober. Überall in der Altstadt leuchten Kürbisse, und der Nebel liegt dick über den Gassen.",
+  "season_line_en": "Today is October 31. Pumpkins glow everywhere in the old town, and thick fog lies over the alleys."
+}

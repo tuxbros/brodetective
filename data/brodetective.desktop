@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=BroDetective
+GenericName=Story game
+Comment=Detective story game for learning German (Deutsch) at B1 level
+Exec=brodetective
+Icon=brodetective
+Terminal=false
+Categories=Education;Languages;GTK;
+Keywords=german;deutsch;learn german;language;detective;story;reading;vocabulary;B1;game;
+StartupNotify=true
+StartupWMClass=brodetective

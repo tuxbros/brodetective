@@ -1,0 +1,4784 @@
+#!/usr/bin/python3
+# BroDetective — a detective story game for learning German.
+#
+# Copyright (c) 2026 Tux Bros
+# SPDX-License-Identifier: MIT
+
+"""BroDetective — a small offline story game for learning German (Deutsch).
+
+Stories (Geschichten) are picture scenes in B1/B2 German. Each scene is a
+card: the picture on one side, the German text on the other, and a click on
+the card turns it over to the English. Mini games (put a dialogue in order,
+type the missing word, build a sentence from word pieces, unscramble a word)
+earn coins. Coins unlock new stories and bonus pages, pay for hints, and
+furnish Jonas' home (Mein Zuhause). A word book (Wörterbuch) collects every
+key word for practice, and Jonas moves to a better home as you learn. The
+game's own buttons and messages are German (it is a B1 game).
+
+The part before the GTK import is plain logic (story loading, answer
+checking, coins and saving), so the tests run without a display.
+"""
+
+import argparse
+import datetime
+import json
+import os
+import random
+import re
+import sys
+import tempfile
+
+VERSION = "1.7.0"
+APP_ID = "io.github.tuxbros.BroDetective"
+APP_NAME = "BroDetective"
+SLUG = "brodetective"
+AUTHOR = "Tux Bros"
+WEBSITE = "https://github.com/tuxbros/brodetective"
+
+# ------------------------------------------------------------- economy ---
+# Tuned so that the pilot played once (even perfectly) is not quite enough
+# for the next story, but the pilot plus one replay, or a few word book
+# sentences, is. See tests/test_brodetective.py: Economy.
+SCENE_COINS = 3        # first time a scene is read
+EPISODE_BONUS = 10     # first time a story is finished
+REPLAY_FINISH = 3      # finishing a story again (once a day)
+REPLAY_SHARE = 4       # a replayed game pays reward // 4 (once a day per game)
+PERFECT_BONUS = 2      # game solved with no hints and no mistakes (once a day)
+HINT_LETTER = 2        # first letter of a missing word
+HINT_MEANING = 1       # English of the dictation sentences
+HINT_LENGTH = 1        # how many letters a missing word has
+HINT_NEXT = 2          # next line / next word piece
+HINT_ENGLISH = 1       # show the English of all dialogue lines
+WORD_COINS = 1         # word book sentence, once per word per day
+WORD_RETIRE = 1        # good sentences until a word counts as learned
+UMLAUT_BONUS = 1       # an answer typed with real ä/ö/ü/ß
+UMLAUT_DAILY = 5       # ... at most this many coins a day
+STREAK_STEP = 2        # day 2 of a streak pays 2, day 3 pays 4 ...
+STREAK_MAX = 10        # ... never more than this
+BONUS_PAGE_PRICE = 20
+
+# "Einrichten" (furnish) in Jonas' home. Every item shows up in the room
+# picture (data/home/room-N-<id>.png) once it is bought.
+SHOP = [
+    {"id": "hat", "name": "Detektivhut", "price": 30,
+     "desc": "Ein grüner Hut für den Haken, passend zum grünen Mantel."},
+    {"id": "lamp", "name": "Leselampe", "price": 40,
+     "desc": "Warmes Licht für den Schreibtisch."},
+    {"id": "poster", "name": "Gym-Poster", "price": 25,
+     "desc": "Mit Hantel, damit Jonas den Beintag nie vergisst."},
+    {"id": "plant", "name": "Büropflanze", "price": 35,
+     "desc": "Etwas Grünes. Sie braucht Geduld, genau wie Deutsch."},
+    {"id": "cat", "name": "Bürokatze", "price": 60,
+     "desc": "Sie schläft auf dem Teppich und bewacht die Akten."},
+]
+
+# image = the outside (painted), room = the inside (pixel art).
+HOME_STAGES = [
+    {"name": "Tiny flat", "de": "Die kleine Wohnung", "need": 0, "image": "home/home-0.jpg",
+     "room": "home/room-0.jpg", "desc": "Ein Zimmer unter dem Dach. Ein guter Anfang!"},
+    {"name": "Apartment", "de": "Die Wohnung mit Balkon", "need": 220, "image": "home/home-1.jpg",
+     "room": "home/room-1.jpg", "desc": "Eine richtige Wohnung mit Balkon und Sessel."},
+    {"name": "House", "de": "Das Haus mit Garten", "need": 500, "image": "home/home-2.jpg",
+     "room": "home/room-2.jpg", "desc": "Ein Haus mit Garten, Arbeitszimmer und eigenem Gym."},
+]
+
+
+# ------------------------------------------------------------ data files ---
+def find_data_file(name):
+    """A file shipped with the app, from the source tree or an install."""
+    here = os.path.dirname(os.path.realpath(__file__))
+    for cand in (os.path.join(here, "..", "data", name),
+                 os.path.join(here, "..", "share", SLUG, name),
+                 os.path.join(here, "..", "share", name)):
+        cand = os.path.normpath(cand)
+        if os.path.isfile(cand):
+            return cand
+    return None
+
+
+def load_json(name):
+    path = find_data_file(name)
+    if not path:
+        raise FileNotFoundError(name + " not found")
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def load_episode(path=None):
+    if path:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    return load_json("episode1.json")
+
+
+def load_stories():
+    """All stories in menu order: [{'id', 'price', 'tile', 'ep'}, ...]."""
+    out = []
+    for entry in load_json("stories.json")["stories"]:
+        story = dict(entry)
+        story["ep"] = load_json(entry["file"])
+        out.append(story)
+    return out
+
+
+def word_parts(word):
+    """A key word entry is [German, English] (1.0) or [German, English, Slovak]."""
+    de, en = word[0], word[1]
+    sk = word[2] if len(word) > 2 else ""
+    return de, en, sk
+
+
+def episode_total_coins(ep):
+    """Coins for playing a story once: scenes, games and the finish bonus."""
+    total = EPISODE_BONUS
+    for step in ep["steps"]:
+        total += SCENE_COINS if step["type"] == "scene" else step.get("reward", 0)
+    return total
+
+
+def episode_perfect_coins(ep):
+    """Coins for a first play with no hints and no mistakes."""
+    games = sum(1 for s in ep["steps"] if s["type"] != "scene")
+    return episode_total_coins(ep) + games * PERFECT_BONUS
+
+
+def episode_replay_coins(ep):
+    """Coins for one more play on another day (scenes pay only once)."""
+    total = REPLAY_FINISH
+    for step in ep["steps"]:
+        if step["type"] != "scene":
+            total += replay_reward(step.get("reward", 0))
+    return total
+
+
+def replay_reward(reward):
+    return max(1, reward // REPLAY_SHARE) if reward > 0 else 0
+
+
+# ------------------------------------------------------- answer checking ---
+def fold(text):
+    """Make a typed word comparable: case, spaces, punctuation, umlauts.
+
+    ae/oe/ue and a/o/u both fold to the plain letter, ss and ß agree, so
+    'Mühle', 'Muehle' and 'muhle' are all accepted.
+    """
+    text = (text or "").lower().replace("ß", "ss")
+    for src, dst in (("ä", "a"), ("ö", "o"), ("ü", "u"),
+                     ("ae", "a"), ("oe", "o"), ("ue", "u")):
+        text = text.replace(src, dst)
+    return "".join(ch for ch in text if ch.isalnum())
+
+
+def check_gap(typed, answers):
+    typed = fold(typed)
+    return bool(typed) and any(typed == fold(a) for a in answers)
+
+
+def check_order(order):
+    """order = indexes in the order the player chose them.
+
+    Returns how many are in the right place."""
+    return sum(1 for pos, idx in enumerate(order) if pos == idx)
+
+
+def correct_prefix(order):
+    """How many from the start are already right (for the 'next' hint)."""
+    n = 0
+    for pos, idx in enumerate(order):
+        if pos != idx:
+            break
+        n += 1
+    return n
+
+
+def shuffled_indexes(n, rng=None):
+    """A shuffle of 0..n-1 that is never already the right order."""
+    rng = rng or random.Random()
+    idx = list(range(n))
+    if n < 2:
+        return idx
+    while True:
+        rng.shuffle(idx)
+        if idx != sorted(idx):
+            return idx
+
+
+UMLAUTS = set("äöüß")
+
+
+def typed_real_umlauts(typed, answer):
+    """True when the answer has ä/ö/ü/ß and the player typed them for real."""
+    need = set(answer.lower()) & UMLAUTS
+    return bool(need) and need <= set((typed or "").lower()) and check_gap(typed, [answer])
+
+
+def scramble_letters(word, rng=None):
+    """The letters of a word, shuffled, never in the right order."""
+    rng = rng or random.Random()
+    letters = list(word)
+    if len(set(letters)) < 2:
+        return letters
+    while True:
+        rng.shuffle(letters)
+        if "".join(letters) != word:
+            return letters
+
+
+def check_scramble(typed, word):
+    return check_gap(typed, [word])
+
+
+# ------------------------------------------------------------ voice games ---
+VOICE_CREDITS = [
+    "Stimmen: Piper-Sprachausgabe (rhasspy/piper, MIT)",
+    "Kerstin (de_DE-kerstin-medium): CC0",
+    "Thorsten (de_DE-thorsten-high, de_DE-thorsten_emotional-medium): CC0, Thorsten Müller",
+    "Geräusche: für dieses Spiel mit numpy und SoX erstellt (CC0)",
+]
+SPEAK_PASS = 0.6       # share of the words the speech checker must hear
+
+
+def audio_file(rel):
+    """A shipped sound, e.g. 'ep4/voicemail.ogg', or None."""
+    return find_data_file("audio/" + rel) if rel else None
+
+
+def _words(text):
+    return [fold(w) for w in re.findall(r"[A-Za-zÄÖÜäöüß]+", text or "")]
+
+
+def check_dictation(typed, text):
+    """(all right, [target words that are missing or wrong]).
+
+    Forgiving like the gap game: case, punctuation, ä/ae/a and ß/ss don't
+    matter, and so do spaces ('zuhause' = 'zu Hause')."""
+    want, got = _words(text), _words(typed)
+    if got and "".join(want) == "".join(got):
+        return True, []
+    pool = list(got)
+    wrong = []
+    for raw, w in zip(re.findall(r"[A-Za-zÄÖÜäöüß]+", text), want):
+        if w in pool:
+            pool.remove(w)
+        else:
+            wrong.append(raw)
+    return False, wrong
+
+
+def speech_score(heard, text, alias=None):
+    """Share (0..1) of the line's words found in what the speech checker heard."""
+    alias = {fold(k): [fold(a) for a in v] for k, v in (alias or {}).items()}
+    got = _words(heard)
+    want = _words(text)
+    if not want:
+        return 0.0
+    hits = 0
+    for w in want:
+        if w in got or any(a in got for a in alias.get(w, [])):
+            hits += 1
+    return hits / len(want)
+
+
+def vosk_model_dir():
+    """Where a German Vosk model is, or None (then the game lets you rate yourself)."""
+    env = os.environ.get("BRODETECTIVE_VOSK_MODEL")
+    cands = [env] if env else []
+    base = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
+    for root in (os.path.join(base, SLUG), "/usr/share/" + SLUG, "/usr/share/vosk"):
+        if os.path.isdir(root):
+            cands += sorted(os.path.join(root, d) for d in os.listdir(root)
+                            if d.startswith("vosk-model") and "de" in d)
+    for c in cands:
+        if c and os.path.isfile(os.path.join(c, "am", "final.mdl")):
+            return c
+    return None
+
+
+def vosk_ready():
+    if not vosk_model_dir():
+        return False
+    try:
+        import vosk  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+def transcribe(wav_path, model_dir=None):
+    """Text heard in a 16 kHz mono 16-bit WAV, using Vosk. Raises when it can't."""
+    import wave
+    import vosk
+    vosk.SetLogLevel(-1)
+    model = vosk.Model(model_dir or vosk_model_dir())
+    with wave.open(wav_path, "rb") as w:
+        rec = vosk.KaldiRecognizer(model, w.getframerate())
+        while True:
+            data = w.readframes(4000)
+            if not data:
+                break
+            rec.AcceptWaveform(data)
+    return json.loads(rec.FinalResult()).get("text", "")
+
+
+def wav_level(wav_path):
+    """Loudness 0..1 of a 16-bit WAV (0 = silence, e.g. no microphone)."""
+    import array
+    import wave
+    try:
+        with wave.open(wav_path, "rb") as w:
+            if w.getsampwidth() != 2:
+                return 1.0
+            data = array.array("h", w.readframes(w.getnframes()))
+    except (OSError, EOFError, wave.Error):
+        return 0.0
+    if not data:
+        return 0.0
+    return max(abs(min(data)), abs(max(data))) / 32768.0
+
+
+# ---- word book sentences: a simple, friendly check, not a grammar engine
+WORD_RE = re.compile(r"[A-Za-zÄÖÜäöüß]+")
+FUNCTION_WORDS = {
+    "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem",
+    "sich", "jemandem", "jemanden", "etwas", "an", "auf", "um", "mit", "zu", "in",
+    "von", "ich", "du", "er", "sie", "es", "wir", "ihr", "uns", "euch", "mir",
+    "dir", "ihm", "ihn", "mich", "dich", "haben", "hat", "hast", "habe", "sind",
+    "ist", "bin", "war", "wird",
+}
+LABEL_WORDS = {"austrian", "bavarian", "informal", "plural", "germany", "also",
+               "colloquial", "southgerman"}
+SEP_PREFIXES = ("zuruck", "zusammen", "weiter", "heraus", "hervor", "herein",
+                "hinaus", "vorbei", "weg", "weh", "ab", "an", "auf", "aus", "ein",
+                "fest", "her", "hin", "los", "mit", "nach", "vor", "zu")
+_ENDINGS = ("ern", "eln", "en", "em", "er", "es", "st", "et", "e", "n", "t", "s")
+
+
+def _stem(tok):
+    for end in _ENDINGS:
+        if tok.endswith(end) and len(tok) - len(end) >= 3:
+            tok = tok[:-len(end)]
+            break
+    return tok if len(tok) >= 5 else tok[:-1] if len(tok) >= 3 else tok
+
+
+def word_forms(word_de):
+    """'verschwinden (verschwunden)' -> ['verschwinden', 'verschwunden']."""
+    main = re.sub(r"\(.*?\)", " ", word_de)
+    forms = [main]
+    for alt in re.findall(r"\((.*?)\)", word_de):
+        for part in re.split(r"[;,/]", alt):
+            toks = [fold(t) for t in WORD_RE.findall(part)]
+            if toks and not any(t in LABEL_WORDS for t in toks):
+                forms.append(part)
+    return [f.replace("...", " ").replace("…", " ").strip() for f in forms if f.strip()]
+
+
+def _content_tokens(form):
+    return [fold(t) for t in WORD_RE.findall(form) if fold(t) not in FUNCTION_WORDS]
+
+
+def _skeleton(tok):
+    """Vowels blurred, so strong verbs match: verschwinden ~ verschwunden."""
+    return re.sub(r"[aeiouy]+", "*", tok)
+
+
+def _token_found(req, typed):
+    st = _stem(req)
+    if any(t.startswith(st) or t.startswith("ge" + st) for t in typed):
+        return True
+    if len(st) >= 6:      # a vowel change (Ablaut) still counts as a form of the word
+        sk = _skeleton(st)
+        if any(_skeleton(t).startswith(sk) or _skeleton(t).startswith("g*" + sk)
+               for t in typed):
+            return True
+    for p in SEP_PREFIXES:
+        if req.startswith(p) and len(req) - len(p) >= 3:
+            rest = _stem(req[len(p):])
+            if p in typed and any(t.startswith(rest) for t in typed):
+                return True
+            if any(t.startswith(p + "ge" + rest) for t in typed):
+                return True
+    return False
+
+
+def sentence_uses_word(sentence, word_de):
+    typed = [fold(t) for t in WORD_RE.findall(sentence or "")]
+    for form in word_forms(word_de):
+        req = _content_tokens(form)
+        if req and all(_token_found(r, typed) for r in req):
+            return True
+    return False
+
+
+LETTERS_RE = re.compile(r"[^\W\d_]+")
+def spell_key(word):
+    """Umlauts and their ae/oe/ue/ss spellings agree: 'Mühle' = 'Muehle'."""
+    w = (word or "").lower()
+    for src, dst in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        w = w.replace(src, dst)
+    return w
+
+
+def umlaut_variants(word, limit=4):
+    """'Muehle' -> ['Muehle', 'Mühle', ...]: ae/oe/ue/ss read as ä/ö/ü/ß."""
+    pairs = (("ae", "ä"), ("oe", "ö"), ("ue", "ü"), ("Ae", "Ä"), ("Oe", "Ö"), ("Ue", "Ü"),
+             ("ss", "ß"))
+    out = [word]
+    for src, dst in pairs:
+        for w in list(out):
+            start = 0
+            while src in w[start:] and len(out) < 2 ** limit:
+                i = w.index(src, start)
+                cand = w[:i] + dst + w[i + len(src):]
+                if cand not in out:
+                    out.append(cand)
+                start = i + 1
+    return out
+
+
+def sentence_tokens(sentence):
+    return LETTERS_RE.findall(sentence or "")
+
+
+def split_sentences(text):
+    return [x for x in re.split(r"(?<=[.!?])[“”\"]?\s+", (text or "").strip()) if x]
+
+
+_SPELL = None
+
+
+def spell_dicts():
+    """German hunspell dictionaries through python3-enchant, if installed."""
+    global _SPELL
+    if _SPELL is None:
+        _SPELL = []
+        try:
+            import enchant
+            for tag in ("de_DE", "de_AT", "de_CH"):
+                try:
+                    if enchant.dict_exists(tag):
+                        _SPELL.append(enchant.Dict(tag))
+                except Exception:
+                    pass
+        except Exception:
+            pass
+    return _SPELL
+
+
+def default_speller():
+    dicts = spell_dicts()
+    if not dicts:
+        return None
+    return lambda w: any(d.check(w) for d in dicts)
+
+
+# ------------------------------------------------- 1.7: the Wörterbuch ---
+# One entry per word: base form, article (der/die/das), plural, meaning and the
+# line of the story where it was met. Article colours: der green, die pink,
+# das light blue (per theme, so they stay readable on the Winter background).
+ARTICLES = ("der", "die", "das")
+ARTICLE_COLOURS = {
+    "default": {"der": "#5fd068", "die": "#ff7eb6", "das": "#7cc8ff"},
+    "winter": {"der": "#1f8a3a", "die": "#c2367a", "das": "#2a86c9"},
+}
+NO_PLURAL = "kein Plural"
+_PLURALS = {}
+
+
+def word_base(word_de):
+    """'verschwinden (verschwunden)' -> 'verschwinden'; 'der Krapfen (Austrian)' -> 'der Krapfen'."""
+    return re.sub(r"\s+", " ", re.sub(r"\(.*?\)", " ", word_de or "")).strip()
+
+
+def word_article(word_de):
+    """'der', 'die', 'das' for a noun entry, else ''."""
+    head = word_base(word_de).split(" ", 1)
+    return head[0] if len(head) == 2 and head[0] in ARTICLES else ""
+
+
+def word_noun(word_de):
+    """The entry without its article: 'die Hantel' -> 'Hantel'."""
+    base = word_base(word_de)
+    art = word_article(word_de)
+    return base[len(art) + 1:] if art else base
+
+
+def load_plurals():
+    """{noun: plural} from data/plurals.json ('' = no plural)."""
+    if not _PLURALS:
+        try:
+            _PLURALS.update(load_json("plurals.json").get("plurals", {}))
+        except (OSError, ValueError):
+            _PLURALS["_"] = ""
+    return _PLURALS
+
+
+def word_plural(word_de):
+    """'die Hanteln', 'kein Plural', or '' (not a noun / not in the list)."""
+    if not word_article(word_de):
+        return ""
+    pl = load_plurals().get(word_noun(word_de))
+    if pl is None:
+        return ""
+    return "die " + pl if pl else NO_PLURAL
+
+
+def story_line(texts, word_de):
+    """The first sentence of the story texts that uses the word (any form)."""
+    for text in texts:
+        for sent in split_sentences(text):
+            if sentence_uses_word(sent, word_de):
+                return sent.strip()
+    return ""
+
+
+def highlight_line(sentence, word_de, colour, blank=False):
+    """Pango markup of the sentence with the word's own tokens marked
+    (blank=True: hidden as ____, for Wörter üben)."""
+    reqs = []
+    for form in word_forms(word_de):
+        reqs += _content_tokens(form)
+    out, last = [], 0
+    esc = lambda t: t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    for m in WORD_RE.finditer(sentence or ""):
+        tok = m.group(0)
+        out.append(esc(sentence[last:m.start()]))
+        if reqs and any(_token_found(r, [fold(tok)]) for r in reqs):
+            out.append('<span foreground="{}" weight="bold">{}</span>'.format(
+                colour, "_" * max(4, len(tok)) if blank else esc(tok)))
+        else:
+            out.append(esc(tok))
+        last = m.end()
+    out.append(esc((sentence or "")[last:]))
+    return "".join(out)
+
+
+def quiz_answer(word_de):
+    """What Wörter üben wants typed: nouns with article ('die Hantel'),
+    other words in their base form ('sich abwechseln', 'geduldig')."""
+    return word_base(word_de)
+
+
+def check_quiz(typed, word_de):
+    """'ok', 'article' (right noun, wrong or missing article), or 'wrong'.
+    Forgiving like the games: case, ä/ae, ß/ss don't matter; 'sich' is optional."""
+    answer = quiz_answer(word_de)
+    t = (typed or "").strip()
+    if not t:
+        return "wrong"
+    art = word_article(word_de)
+    if art:
+        parts = t.split(None, 1)
+        noun_typed = parts[1] if len(parts) == 2 and parts[0].lower() in ARTICLES else t
+        if not check_gap(noun_typed, [word_noun(word_de)]):
+            return "wrong"
+        return "ok" if len(parts) == 2 and parts[0].lower() == art else "article"
+    options = [answer]
+    if answer.startswith("sich "):
+        options.append(answer[5:])
+    return "ok" if check_gap(t, options) else "wrong"
+
+
+def quiz_spelling_hint(typed, speller):
+    """Offline only (local hunspell, if installed): a hint when the typed word
+    is not a German word at all, so it is a spelling slip. None without hunspell."""
+    if not speller:
+        return ""
+    toks = [x for x in sentence_tokens(typed) if x.lower() not in ARTICLES]
+    for tok in toks:
+        if not any(speller(v) for v in umlaut_variants(tok)) and \
+                not any(speller(v) for v in umlaut_variants(tok[0].swapcase() + tok[1:])):
+            return "Achte auf die Schreibung von „{}“.".format(tok)
+    return ""
+
+
+# ------------------------------------------- 1.7: seasons and trophies ---
+# The year runs Sommer → Herbst → Winter → Frühling (story/story-plan-year-one.md).
+# An episode has "season" and may have its own "season_line" (Der kopflose
+# Reiter: Halloween); else the general line (story/season-lines-de.md).
+SEASONS = {
+    "sommer": {"name": "Sommer", "icon": "☀️",
+               "line": "Heute ist ein Sommertag. Es ist heiß, und die Bros essen Eis im sonnigen Österreich.",
+               "en": "Today is a summer day. It is hot, and the bros are eating ice cream in sunny Austria."},
+    "herbst": {"name": "Herbst", "icon": "🍂",
+               "line": "Heute ist ein Herbsttag. Die Blätter fallen, und draußen liegt dichter Nebel.",
+               "en": "Today is an autumn day. The leaves are falling, and outside there is thick fog."},
+    "winter": {"name": "Winter", "icon": "❄️",
+               "line": "Heute ist ein Wintertag. Es schneit, und es riecht nach Punsch und Lebkuchen.",
+               "en": "Today is a winter day. It is snowing, and it smells of punch and gingerbread."},
+    "fruehling": {"name": "Frühling", "icon": "🌸",
+                  "line": "Heute ist ein Frühlingstag. Die Sonne scheint, und die Bäume werden grün.",
+                  "en": "Today is a spring day. The sun is shining, and the trees are turning green."},
+}
+
+
+def episode_season(ep):
+    """(season dict or None, season line) for an episode."""
+    season = SEASONS.get(ep.get("season", ""))
+    if season is None:
+        return None, ""
+    return season, ep.get("season_line") or season["line"]
+
+
+# Trophäenregal in Mein Zuhause: one keepsake per solved case. Placeholders are
+# emoji glyphs; drop a picture at data/trophies/<ep id>.png (about 96x96, pixel
+# art) and it is used instead, no code change needed.
+TROPHIES = {
+    "ep0": {"glyph": "👜", "name": "Die Sporttasche"},
+    "ep1": {"glyph": "🎃", "name": "Der Kürbis"},
+    "ep2": {"glyph": "💰", "name": "Die Geldkassette"},
+    "ep3": {"glyph": "🥞", "name": "Der Palatschinken"},
+    "ep4": {"glyph": "📕", "name": "Das Rezeptbuch"},
+}
+TROPHY_SIZE = 72
+
+
+def trophy_image(ep_id):
+    return find_data_file("trophies/{}.png".format(ep_id))
+
+
+# Stadtplan: a painted town map for an episode, with short B1 facts (hover = English).
+# From story/town-tooltips.md.
+MAPS = {
+    "ep0": {"image": "maps/steyr.jpg", "title": "Steyr", "sub": "Jonas' neue Heimatstadt",
+            "facts": [
+                ("Steyr liegt in Oberösterreich, dort, wo die Flüsse Enns und Steyr zusammenfließen.",
+                 "Steyr is in Upper Austria, where the rivers Enns and Steyr meet."),
+                ("Das Bummerlhaus am Stadtplatz ist ein gotisches Bürgerhaus und das Wahrzeichen von Steyr.",
+                 "The Bummerlhaus on the Stadtplatz is a Gothic town house and Steyr's landmark."),
+                ("Der Name kommt von einem alten Gasthaus „Zum goldenen Löwen“. Die Gäste nannten "
+                 "den Löwen „Bummerl“, ein kleiner Hund.",
+                 "There used to be an inn called „Zum goldenen Löwen“. Guests found the lion on its "
+                 "sign too cute and called it „Bummerl“ (little dog)."),
+                ("Im Advent ist in Christkindl bei Steyr das Christkindl-Postamt offen. Kinder "
+                 "schicken ihre Briefe an das Christkind.",
+                 "In Advent, the Christkindl post office near Steyr is open. Children send their "
+                 "letters to the Christ Child."),
+            ]},
+}
+
+
+# ---------------------------------------------------- coins and progress ---
+def config_dir():
+    base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(
+        os.path.expanduser("~"), ".config")
+    return os.path.join(base, SLUG)
+
+
+def _today():
+    return datetime.date.today().isoformat()
+
+
+def _day_before(day):
+    return (datetime.date.fromisoformat(day) - datetime.timedelta(days=1)).isoformat()
+
+
+class Progress:
+    """Coins, unlocked stories, words and where the player is. Saved as JSON.
+
+    Version 2 (BroDetective 1.1). A 1.0 file (no "version") is migrated on
+    load: coins and purchases stay, and a started or finished Headless Rider
+    stays unlocked.
+    """
+
+    FORMAT = 2
+
+    def __init__(self, path=None, today=None):
+        self.path = path or os.path.join(config_dir(), "progress.json")
+        self._today = today or _today
+        self.migrated = False
+        self._defaults()
+        self.load()
+
+    def _defaults(self):
+        self.coins = 0
+        self.earned = 0          # all coins ever earned (moves Jonas' home)
+        self.items = []
+        self.seen = []           # one-time reward keys, "ep1:s1"
+        self.unlocked = ["ep0"]
+        self.stories = {}        # ep id -> {"pos", "finished", "plays", "bonus"}
+        self.words = {}          # German -> {"en", "sk", "ep", "ok", "state", "paid"}
+        self.daily = {}          # key -> last day it paid
+        self.streak = {"last": "", "days": 0}
+        self.umlaut = {"day": "", "n": 0}
+        self.settings = {"theme": DEFAULT_THEME, "slovak": True,
+                         "sounds": True}   # 1.6: Einstellungen; 1.7: Töne
+
+    def today(self):
+        return self._today()
+
+    # -- load / save
+    def load(self):
+        try:
+            with open(self.path, encoding="utf-8") as fh:
+                data = json.load(fh)
+            if not isinstance(data, dict):
+                raise ValueError
+            if "version" not in data:
+                self._migrate_v1(data)
+                return
+            self.coins = max(0, int(data.get("coins", 0)))
+            self.earned = max(self.coins, int(data.get("earned", 0)))
+            self.items = [str(x) for x in data.get("items", [])]
+            self.seen = [str(x) for x in data.get("seen", [])]
+            self.unlocked = [str(x) for x in data.get("unlocked", ["ep0"])]
+            if "ep0" not in self.unlocked:
+                self.unlocked.insert(0, "ep0")
+            for key, st in dict(data.get("stories", {})).items():
+                self.stories[str(key)] = {
+                    "pos": max(0, int(st.get("pos", 0))),
+                    "finished": bool(st.get("finished", False)),
+                    "plays": max(0, int(st.get("plays", 0))),
+                    "bonus": bool(st.get("bonus", False))}
+            for de, w in dict(data.get("words", {})).items():
+                entry = {
+                    "en": str(w.get("en", "")), "sk": str(w.get("sk", "")),
+                    "ep": str(w.get("ep", "")), "ok": max(0, int(w.get("ok", 0))),
+                    "state": w.get("state", "learning") if w.get("state") in (
+                        "learning", "known", "learned") else "learning",
+                    "paid": str(w.get("paid", "")), "umlaut": str(w.get("umlaut", ""))}
+                if entry["state"] == "learning" and entry["ok"] >= WORD_RETIRE:
+                    entry["state"] = "learned"   # 1.5: one good sentence is enough
+                self.words[str(de)] = entry
+            self.daily = {str(k): str(v) for k, v in dict(data.get("daily", {})).items()}
+            s = dict(data.get("streak", {}))
+            self.streak = {"last": str(s.get("last", "")), "days": max(0, int(s.get("days", 0)))}
+            u = dict(data.get("umlaut", {}))
+            self.umlaut = {"day": str(u.get("day", "")), "n": max(0, int(u.get("n", 0)))}
+            st = dict(data.get("settings", {}))
+            theme = str(st.get("theme", DEFAULT_THEME))
+            self.settings = {"theme": theme if theme in THEMES else DEFAULT_THEME,
+                             "slovak": bool(st.get("slovak", True)),
+                             "sounds": bool(st.get("sounds", True))}
+        except (OSError, ValueError, TypeError, AttributeError):
+            self._defaults()   # no or broken file: start fresh
+
+    def _migrate_v1(self, data):
+        """1.0 saved one episode (the Headless Rider) without ids."""
+        self._defaults()
+        self.coins = max(0, int(data.get("coins", 0)))
+        self.items = [str(x) for x in data.get("items", [])]
+        old_seen = [str(x) for x in data.get("seen", [])]
+        self.seen = ["ep1:" + k for k in old_seen]
+        pos = max(0, int(data.get("pos", 0)))
+        finished = bool(data.get("finished", False))
+        self.stories["ep1"] = {"pos": pos, "finished": finished,
+                               "plays": 1 if finished else 0, "bonus": False}
+        if finished or pos > 0 or old_seen:
+            self.unlocked.append("ep1")
+        spent = sum(i["price"] for i in SHOP if i["id"] in self.items)
+        self.earned = self.coins + spent
+        self.migrated = True
+        self.save()
+
+    def save(self):
+        data = {"version": self.FORMAT, "coins": self.coins, "earned": self.earned,
+                "items": self.items, "seen": self.seen, "unlocked": self.unlocked,
+                "stories": self.stories, "words": self.words, "daily": self.daily,
+                "streak": self.streak, "umlaut": self.umlaut,
+                "settings": self.settings}
+        try:
+            os.makedirs(os.path.dirname(self.path), exist_ok=True)
+            fd, tmp = tempfile.mkstemp(dir=os.path.dirname(self.path))
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False)
+            os.replace(tmp, self.path)
+        except OSError:
+            pass
+
+    # -- coins
+    def earn(self, amount):
+        if amount <= 0:
+            return 0
+        self.coins += amount
+        self.earned += amount
+        self.save()
+        return amount
+
+    def spend(self, amount):
+        if amount < 0 or self.coins < amount:
+            return False
+        self.coins -= amount
+        self.save()
+        return True
+
+    def reward(self, key, amount):
+        """Pay coins once per key. Returns the coins given (0 if before)."""
+        if key in self.seen or amount <= 0:
+            return 0
+        self.seen.append(key)
+        return self.earn(amount)
+
+    def daily_once(self, key):
+        """True (and remembered) the first time today for this key."""
+        day = self.today()
+        if self.daily.get(key) == day:
+            return False
+        self.daily[key] = day
+        self.save()
+        return True
+
+    # -- stories
+    def story(self, ep_id):
+        return self.stories.setdefault(
+            ep_id, {"pos": 0, "finished": False, "plays": 0, "bonus": False})
+
+    def is_unlocked(self, ep_id):
+        return ep_id in self.unlocked
+
+    def unlock(self, ep_id, price):
+        if self.is_unlocked(ep_id):
+            return True
+        if not self.spend(price):
+            return False
+        self.unlocked.append(ep_id)
+        self.save()
+        return True
+
+    def goto(self, ep_id, pos):
+        self.story(ep_id)["pos"] = max(0, pos)
+        self.save()
+
+    def scene_payout(self, ep_id, step):
+        return self.reward("{}:{}".format(ep_id, step["id"]), SCENE_COINS)
+
+    def game_payout(self, ep_id, step, perfect):
+        """(coins for the game, perfect bonus). First solve pays in full,
+        a replay pays a quarter once a day, a perfect game adds a bonus."""
+        key = "{}:{}".format(ep_id, step["id"])
+        base = self.reward(key, step.get("reward", 0))
+        if base:   # the first solve counts as today's play
+            self.daily["replay:" + key] = self.today()
+        elif self.daily_once("replay:" + key):
+            base = self.earn(replay_reward(step.get("reward", 0)))
+        bonus = 0
+        if perfect and self.daily_once("perfect:" + key):
+            bonus = self.earn(PERFECT_BONUS)
+        return base, bonus
+
+    def finish_story(self, ep_id):
+        st = self.story(ep_id)
+        st["finished"] = True
+        st["pos"] = 0
+        st["plays"] += 1
+        got = self.reward(ep_id + ":episode", EPISODE_BONUS)
+        if got:
+            self.daily["finish:" + ep_id] = self.today()
+        elif self.daily_once("finish:" + ep_id):
+            got = self.earn(REPLAY_FINISH)
+        self.save()
+        return got
+
+    def restart_story(self, ep_id):
+        self.goto(ep_id, 0)
+
+    def has_bonus(self, ep_id):
+        return self.story(ep_id)["bonus"]
+
+    def buy_bonus(self, ep_id, price=BONUS_PAGE_PRICE):
+        if self.has_bonus(ep_id):
+            return True
+        if not self.spend(price):
+            return False
+        self.story(ep_id)["bonus"] = True
+        self.save()
+        return True
+
+    # -- shop
+    def owns(self, item_id):
+        return item_id in self.items
+
+    def buy(self, item_id):
+        item = next((i for i in SHOP if i["id"] == item_id), None)
+        if item is None or self.owns(item_id) or self.coins < item["price"]:
+            return False
+        self.coins -= item["price"]
+        self.items.append(item_id)
+        self.save()
+        return True
+
+    # -- daily things
+    def check_in(self):
+        """Call once at start. Returns the streak bonus paid today (0 or more)."""
+        day = self.today()
+        last = self.streak["last"]
+        if last == day:
+            return 0
+        days = self.streak["days"] + 1 if last and last == _day_before(day) else 1
+        self.streak = {"last": day, "days": days}
+        bonus = min(STREAK_MAX, STREAK_STEP * (days - 1))
+        self.save()
+        return self.earn(bonus)
+
+    def umlaut_bonus(self):
+        day = self.today()
+        if self.umlaut["day"] != day:
+            self.umlaut = {"day": day, "n": 0}
+        if self.umlaut["n"] >= UMLAUT_DAILY:
+            return 0
+        self.umlaut["n"] += UMLAUT_BONUS
+        return self.earn(UMLAUT_BONUS)
+
+    # -- word book
+    def add_word(self, de, en, sk="", ep_id=""):
+        if de in self.words:
+            return False
+        self.words[de] = {"en": en, "sk": sk, "ep": ep_id, "ok": 0,
+                          "state": "learning", "paid": "", "umlaut": ""}
+        self.save()
+        return True
+
+    def add_words_of(self, ep_id, step):
+        for w in step.get("words", []):
+            de, en, sk = word_parts(w)
+            self.add_word(de, en, sk, ep_id)
+
+    def active_words(self):
+        return sorted((de for de, w in self.words.items() if w["state"] == "learning"),
+                      key=lambda s: fold(re.sub(r"^(der|die|das|sich) ", "", s)))
+
+    def learned_words(self):
+        return sorted((de for de, w in self.words.items() if w["state"] != "learning"),
+                      key=lambda s: fold(re.sub(r"^(der|die|das|sich) ", "", s)))
+
+    def quiz_reward(self, de):
+        """1.7 Wörter üben: a right answer pays 1 coin per word and day."""
+        if de in self.words and self.daily_once("quiz:" + de):
+            return self.earn(WORD_COINS)
+        return 0
+
+    # -- home ladder
+    def home_stage(self):
+        stage = 0
+        for i, s in enumerate(HOME_STAGES):
+            if self.earned >= s["need"]:
+                stage = i
+        return stage
+
+    def home_progress(self):
+        """(fraction 0..1 on the way to the next home, next stage index or None).
+        The lifetime coin count stays inside the game; the player only sees a bar."""
+        stage = self.home_stage()
+        if stage + 1 >= len(HOME_STAGES):
+            return 1.0, None
+        cur, nxt = HOME_STAGES[stage]["need"], HOME_STAGES[stage + 1]["need"]
+        return max(0.0, min(1.0, (self.earned - cur) / float(nxt - cur))), stage + 1
+
+    def reset(self):
+        self._defaults()
+        self.save()
+
+
+# ----------------------------------------------------------------- theme ---
+# 1.6: Einstellungen has a theme picker. "default" is the 1.5 look; "winter" uses
+# the Winter colours of Emoji Pick. Themes change backgrounds, cards, text and
+# accent only; the story pictures and the paper story card stay as they are.
+# gold/green/red/soft: status texts (coins, right, wrong, hints), darkened in
+# Winter so they stay readable on the light background.
+THEMES = {
+    #             bg         card       fg         muted      accent     accent hover  gold       green      red        soft
+    "default": ("#16181d", "#22252c", "#e6e8eb", "#8b929c", "#7c5cff", "#8f74ff", "#f0c040", "#3fb950", "#f85149", "#d9c27a"),
+    "winter":  ("#e8f1f8", "#ffffff", "#17324d", "#4f6b85", "#3aa0d8", "#2f8fc4", "#7a5a00", "#1f7a33", "#b3261e", "#6b5310"),
+}
+THEME_LABELS = {"default": "Standard", "winter": "Winter ❄️"}
+LADDER_NOTE = "Du musst kein Zuhause kaufen: Jonas zieht automatisch um, sobald du genug verdient hast."
+ABOUT_TITLE = "Über BroDetective"
+ABOUT_MADE_BY = "Erstellt von: Tux Bros"
+ABOUT_LICENSE = "Code: MIT · Geschichten & Bilder: CC BY-NC-SA 4.0"
+ABOUT_VOICES = "Stimmen: Piper (Open Source). Danke!"
+HOME_PIC_GAP = 22      # 1.6: space between the house and the room in the Mein Zuhause panel
+DEFAULT_THEME = "default"
+(BG, CARD, FG, MUTED, ACCENT, ACCENT_HOVER, GOLD, GREEN, RED, SOFT) = THEMES[DEFAULT_THEME]
+
+import gi  # noqa: E402
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GdkPixbuf, GLib, Gtk, Pango  # noqa: E402
+
+try:   # sound is optional: without GStreamer the stories still work, only silent
+    gi.require_version("Gst", "1.0")
+    from gi.repository import Gst  # noqa: E402
+    HAVE_GST = Gst.init_check(None)[0]
+except (ValueError, ImportError, GLib.Error):
+    Gst, HAVE_GST = None, False
+
+PAPER, INK = "#f3ead8", "#2b2418"
+CSS = """
+window, headerbar, headerbar:backdrop, dialog, dialog .dialog-vbox {{
+    background-color: {bg}; color: {fg}; background-image: none; box-shadow: none;
+}}
+dialog label {{ color: {fg}; }}
+dialog label.bro-sub {{ color: {muted}; }}
+headerbar {{ border-bottom: 1px solid alpha({muted}, 0.28); padding: 4px 6px; }}
+headerbar label {{ color: {fg}; }}
+.title {{ font-weight: 700; }}
+button {{
+    background-image: none; background-color: {card}; color: {fg};
+    border-radius: 8px; border: 1px solid alpha({muted}, 0.35);
+    padding: 6px 14px; box-shadow: none; text-shadow: none;
+}}
+button:hover {{ background-color: alpha({accent}, 0.18); }}
+button:disabled {{ color: {muted}; }}
+button.bro-primary {{ background-color: {accent}; color: #ffffff; border-color: {accent}; font-weight: 700; }}
+button.bro-primary:hover {{ background-color: {accent_hover}; }}
+button.bro-primary:disabled {{ background-color: alpha({accent}, 0.35); color: alpha(#ffffff, 0.6); }}
+button.bro-line {{ padding: 9px 12px; font-size: 14px; }}
+button.bro-piece {{ padding: 8px 12px; font-size: 16px; background-color: {paper}; color: {ink}; border-color: #c9b992; }}
+button.bro-piece label {{ color: {ink}; }}
+button.bro-letter {{ padding: 6px 4px; min-width: 34px; font-size: 18px; font-weight: 700;
+    background-color: {paper}; color: {ink}; border-color: #c9b992; }}
+button.bro-letter label {{ color: {ink}; }}
+button.bro-umlaut {{ padding: 5px 4px; min-width: 32px; font-size: 16px; }}
+button.bro-hintbtn {{ padding: 3px 10px; font-size: 12px; }}
+button.bro-play {{ padding: 10px 18px; font-size: 17px; font-weight: 700; }}
+button.bro-option {{ padding: 8px 14px; font-size: 15px; }}
+button.bro-ok {{ border-color: #3fb950; background-color: alpha(#3fb950, 0.2); }}
+button.bro-bad {{ border-color: #f85149; background-color: alpha(#f85149, 0.2); }}
+entry {{
+    background-color: {bg}; color: {fg}; border-radius: 8px; padding: 6px 8px;
+    border: 1px solid alpha({muted}, 0.45); box-shadow: none;
+}}
+entry.bro-ok {{ border-color: #3fb950; }}
+entry.bro-bad {{ border-color: #f85149; }}
+.bro-card {{ background-color: {card}; border-radius: 12px; border: 1px solid alpha({muted}, 0.22); }}
+.bro-card-current {{ border: 2px solid {accent}; }}
+.bro-dim {{ opacity: 0.45; }}
+.bro-locked {{ background-color: alpha(#000000, 0.58); border-radius: 6px; }}
+.bro-locked label {{ color: #f0c040; font-weight: 700; font-size: 16px; }}
+.bro-paper {{ background-color: {paper}; border-radius: 12px; border: 1px solid #c9b992; }}
+.bro-paper label {{ color: {ink}; }}
+.bro-paper-title {{ font-size: 13px; font-weight: 700; letter-spacing: 0.06em; color: #7a5a1e; }}
+.bro-paper-text {{ font-size: 17px; }}
+.bro-paper-words {{ font-size: 13px; color: #5a4a2a; }}
+.bro-paper-note {{ font-size: 12px; font-style: italic; color: #6a5a3a; }}
+.bro-h1 {{ font-size: 24px; font-weight: 700; color: {fg}; }}
+.bro-h2 {{ font-size: 16px; font-weight: 700; color: {fg}; }}
+.bro-big {{ font-size: 28px; font-weight: 700; color: {fg}; }}
+.bro-label {{ font-size: 13px; font-weight: 700; color: {muted}; letter-spacing: 0.04em; }}
+.bro-badge {{ font-size: 11px; font-weight: 700; color: {accent}; background-color: alpha({accent}, 0.15); border-radius: 10px; padding: 2px 8px; }}
+.bro-sub {{ font-size: 13px; color: {muted}; }}
+.bro-hint {{ font-size: 12px; color: {muted}; }}
+.bro-hint-shown {{ font-size: 13px; color: {gold}; }}
+.bro-coin-label {{ font-size: 14px; font-weight: 700; color: {gold}; }}
+.bro-good {{ color: {green}; font-weight: 700; }}
+.bro-bad-t {{ color: {red}; font-weight: 700; }}
+.bro-gain {{ color: {gold}; font-weight: 700; font-size: 14px; }}
+.bro-credit {{ font-size: 12px; color: {fg}; }}
+.bro-credit-de {{ font-size: 12px; font-weight: 700; color: {gold}; }}
+progressbar trough {{ background-color: alpha({muted}, 0.28); border: none; min-height: 8px; border-radius: 6px; }}
+progressbar progress {{ background-color: {accent}; border: none; min-height: 8px; border-radius: 6px; }}
+scrolledwindow, viewport {{ background-color: transparent; }}
+list, row {{ background-color: transparent; }}
+row:selected {{ background-color: alpha({accent}, 0.35); }}
+flowbox, flowboxchild {{ background-color: transparent; padding: 0; }}
+button.bro-locked-btn, button.bro-locked-btn:disabled {{
+    background-color: transparent; color: {muted}; border: 1px solid alpha({muted}, 0.55); }}
+button.bro-locked-btn label, button.bro-locked-btn:disabled label {{ color: {muted}; }}
+button.bro-unlock {{ background-color: transparent; color: {gold}; border: 2px solid {gold}; font-weight: 700; }}
+button.bro-unlock:hover {{ background-color: alpha({gold}, 0.15); }}
+button.bro-home-btn {{ padding: 0; border-radius: 14px; background-color: {card};
+    border: 1px solid alpha({muted}, 0.22); }}
+button.bro-home-btn:hover {{ border-color: {accent}; background-color: {card}; }}
+button.bro-thumb {{ padding: 0; border: none; background-color: transparent; border-radius: 6px; }}
+button.bro-thumb:hover {{ background-color: alpha(#ffffff, 0.12); }}
+.bro-sticky {{ background-color: {card}; border-radius: 14px; border: 1px solid alpha({muted}, 0.22); }}
+.bro-note-grey {{ font-size: 13px; color: {muted}; }}
+.bro-prompt {{ font-size: 14px; color: {muted}; }}
+.bro-soft {{ font-size: 13px; color: {soft}; }}
+.bro-cork {{ background-color: #9c6b3e; border-radius: 10px; border: 6px solid #5b3a1e; }}
+.bro-polaroid {{ background-color: #f4f0e6; border-radius: 3px; }}
+.bro-pin {{ color: #d83a2e; font-size: 14px; font-weight: 700; }}
+.bro-framewall {{ background-color: #3b3f4a; border-radius: 10px; }}
+.bro-frame {{ background-color: #4a2f17; border: 2px solid #26180b; border-radius: 3px; }}
+.bro-gallerywall {{ background-color: #e8dfcb; border-radius: 10px; }}
+.bro-gallerywall label {{ color: {ink}; }}
+.bro-goldframe {{ background-color: #c9a227; border: 2px solid #8a6d12; border-radius: 2px; }}
+.bro-caption {{ font-size: 11px; color: {ink}; }}
+.bro-caption-light {{ font-size: 11px; color: {fg}; }}
+button.bro-home-card, button.bro-home-card:disabled {{
+    padding: 0; background-color: transparent; border: none; }}
+button.bro-home-card:hover {{ background-color: transparent; }}
+radiobutton.bro-theme {{ padding: 8px 14px; border-radius: 8px;
+    border: 1px solid alpha({muted}, 0.45); background-color: {card}; color: {fg}; }}
+radiobutton.bro-theme:checked {{ border: 2px solid {accent}; background-color: alpha({accent}, 0.18); }}
+entry.bro-write {{ border: 2px solid {accent}; border-radius: 10px; padding: 8px 10px; font-size: 18px; }}
+entry.bro-write.bro-ok {{ border-color: {green}; }}
+entry.bro-write.bro-bad {{ border-color: {red}; }}
+.bro-accent-line {{ background-color: {accent}; min-height: 2px; border-radius: 1px; }}
+.bro-season {{ font-size: 11px; font-weight: 700; color: {soft}; background-color: alpha({soft}, 0.15); border-radius: 10px; padding: 2px 8px; }}
+.bro-paper-season {{ font-size: 14px; font-style: italic; color: #7a5a1e; }}
+.bro-line {{ font-size: 15px; font-style: italic; color: {fg}; }}
+.bro-shelf {{ border-bottom: 8px solid #7a4e26; border-radius: 4px; background-color: alpha({muted}, 0.10); padding: 6px 8px 2px 8px; }}
+.bro-trophy {{ font-size: 40px; }}
+.bro-trophy-empty {{ font-size: 30px; color: alpha({muted}, 0.6); }}
+.bro-trophy-name {{ font-size: 11px; color: {muted}; }}
+"""
+
+
+THEME_CSS = {"name": DEFAULT_THEME}
+_css_provider = {"p": None}
+
+
+def theme_css(name=None):
+    name = name if name in THEMES else DEFAULT_THEME
+    bg, card, fg, muted, accent, hover, gold, green, red, soft = THEMES[name]
+    return CSS.format(bg=bg, card=card, fg=fg, muted=muted, accent=accent,
+                      accent_hover=hover, gold=gold, green=green, red=red, soft=soft,
+                      paper=PAPER, ink=INK)
+
+
+def apply_theme(name=None):
+    """Load the CSS for a theme (again when the theme changes)."""
+    if name is not None:
+        THEME_CSS["name"] = name if name in THEMES else DEFAULT_THEME
+    screen = Gdk.Screen.get_default()
+    if screen is None:
+        return
+    if _css_provider["p"] is None:
+        _css_provider["p"] = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_screen(
+            screen, _css_provider["p"], Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+    _css_provider["p"].load_from_data(theme_css(THEME_CSS["name"]).encode())
+
+
+def set_a11y(widget, name, tooltip=False):
+    if name:
+        if tooltip:
+            widget.set_tooltip_text(name)
+        acc = widget.get_accessible()
+        if acc is not None:
+            acc.set_name(name)
+
+
+def label(text="", css=None, wrap=False, xalign=0.0, selectable=False):
+    lab = Gtk.Label(label=text, xalign=xalign)
+    lab.set_line_wrap(wrap)
+    if wrap:
+        lab.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+    lab.set_selectable(selectable)
+    if css:
+        for c in css.split():
+            lab.get_style_context().add_class(c)
+    return lab
+
+
+def button(text, css=None, handler=None):
+    btn = Gtk.Button(label=text)
+    if css:
+        for c in css.split():
+            btn.get_style_context().add_class(c)
+    if handler:
+        btn.connect("clicked", handler)
+    return btn
+
+
+def card_box(spacing=8, border=12):
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    outer.get_style_context().add_class("bro-card")
+    inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=spacing)
+    inner.set_border_width(border)
+    outer.pack_start(inner, True, True, 0)
+    return outer, inner
+
+
+def clear(box):
+    for child in box.get_children():
+        box.remove(child)
+
+
+def coins_text(n):
+    return "{} Münze{}".format(n, "" if n == 1 else "n")
+
+
+# The only English the game shows: hover help for a few key words.
+TOOLTIPS_EN = {
+    "Großbuchstabe": "capital letter",
+    "Wortstellung": "word order",
+    "Überspringen (keine Münzen)": "skip, no coins",
+    "Einrichten": "furnish",
+    "Wörterbuch": "dictionary, word book",
+}
+
+
+def en_tooltip(widget, key):
+    widget.set_tooltip_text(TOOLTIPS_EN[key])
+    return widget
+
+
+def set_result(lab, text, good):
+    ctx = lab.get_style_context()
+    ctx.remove_class("bro-good")
+    ctx.remove_class("bro-bad-t")
+    ctx.add_class("bro-good" if good else "bro-bad-t")
+    lab.set_text(text)
+
+
+def flowbox(spacing=6, max_per_line=12):
+    fb = Gtk.FlowBox()
+    fb.set_selection_mode(Gtk.SelectionMode.NONE)
+    fb.set_row_spacing(spacing)
+    fb.set_column_spacing(spacing)
+    fb.set_max_children_per_line(max_per_line)
+    fb.set_homogeneous(False)
+    fb.set_valign(Gtk.Align.START)
+    return fb
+
+
+def gain_text(base, bonus=0, extra=0):
+    parts = []
+    if base:
+        parts.append("+" + coins_text(base))
+    if bonus:
+        parts.append("+{} Perfekt-Bonus".format(bonus))
+    if extra:
+        parts.append("+{} Umlaut-Bonus".format(extra))
+    return "   ".join(parts)
+
+
+UMLAUT_TOAST = "Umlaut-Bonus: +1 Münze"
+
+
+# ------------------------------------------------------------- widgets ---
+def rounded_pixbuf(pix, radius=10):
+    """The same picture with soft round corners (pure GdkPixbuf, no cairo)."""
+    if pix is None or radius <= 0:
+        return pix
+    if not pix.get_has_alpha():
+        pix = pix.add_alpha(False, 0, 0, 0)
+    w, h, rs = pix.get_width(), pix.get_height(), pix.get_rowstride()
+    r = min(radius, w // 2, h // 2)
+    data = bytearray(pix.get_pixels())
+    for y in range(r):
+        for x in range(r):
+            dx, dy = r - x - 0.5, r - y - 0.5
+            a = max(0.0, min(1.0, r - (dx * dx + dy * dy) ** 0.5))
+            if a >= 1.0:
+                continue
+            for px, py in ((x, y), (w - 1 - x, y), (x, h - 1 - y), (w - 1 - x, h - 1 - y)):
+                i = py * rs + px * 4 + 3
+                data[i] = int(data[i] * a)
+    return GdkPixbuf.Pixbuf.new_from_bytes(GLib.Bytes.new(bytes(data)),
+                                           GdkPixbuf.Colorspace.RGB, True, 8, w, h, rs)
+
+
+class Picture(Gtk.Image):
+    """A picture scaled into a box (aspect kept), with rounded corners.
+    fill=True crops it to fill the box instead. set_box() resizes it."""
+
+    def __init__(self, width=480, height=360, radius=10, fill=False):
+        super().__init__()
+        self.w, self.h = width, height
+        self.radius, self.fill = radius, fill
+        self.src = None
+        self.path = None
+        self.set_size_request(width, height)
+        self.set_valign(Gtk.Align.CENTER)
+
+    def set_path(self, path):
+        self.path = path
+        try:
+            self.src = GdkPixbuf.Pixbuf.new_from_file(path) if path else None
+        except (GLib.Error, TypeError):
+            self.src = None
+        self._render()
+
+    def set_pixbuf(self, pix):
+        self.path = None
+        self.src = pix
+        self._render()
+
+    def set_box(self, width, height):
+        width, height = max(40, int(width)), max(30, int(height))
+        if (width, height) != (self.w, self.h):
+            self.w, self.h = width, height
+            self.set_size_request(width, height)
+            self._render()
+
+    def _render(self):
+        if self.src is None:
+            self.clear()
+            return
+        sw, sh = self.src.get_width(), self.src.get_height()
+        if self.fill:
+            k = max(self.w / sw, self.h / sh)
+            tw, th = max(1, int(sw * k + 0.5)), max(1, int(sh * k + 0.5))
+            big = self.src.scale_simple(tw, th, GdkPixbuf.InterpType.BILINEAR)
+            x, y = (tw - self.w) // 2, (th - self.h) // 2
+            pix = big.new_subpixbuf(max(0, x), max(0, y), min(self.w, tw), min(self.h, th))
+        else:
+            k = min(self.w / sw, self.h / sh)
+            pix = self.src.scale_simple(max(1, int(sw * k)), max(1, int(sh * k)),
+                                        GdkPixbuf.InterpType.BILINEAR)
+        self.set_from_pixbuf(rounded_pixbuf(pix, self.radius))
+
+
+def room_pixbuf(progress, stage=None):
+    """Jonas' room (pixel art) for a home stage, with every item already bought."""
+    stage = progress.home_stage() if stage is None else stage
+    path = find_data_file(HOME_STAGES[stage]["room"])
+    if not path:
+        return None
+    try:
+        base = GdkPixbuf.Pixbuf.new_from_file(path).add_alpha(False, 0, 0, 0)
+        w, h = base.get_width(), base.get_height()
+        for item in SHOP:
+            layer = find_data_file("home/room-{}-{}.png".format(stage, item["id"]))
+            if progress.owns(item["id"]) and layer:
+                top = GdkPixbuf.Pixbuf.new_from_file(layer)
+                top.composite(base, 0, 0, w, h, 0, 0, w / top.get_width(), h / top.get_height(),
+                              GdkPixbuf.InterpType.BILINEAR, 255)
+        return base
+    except GLib.Error:
+        return None
+
+
+UMLAUT_KEYS = ["ä", "ö", "ü", "ß", "Ä", "Ö", "Ü"]
+
+
+class UmlautBar(Gtk.Box):
+    """ä ö ü ß Ä Ö Ü: click to type the letter into the focused entry (if any)
+    and copy it to the clipboard, with a tiny "Copied ä" toast."""
+
+    TOAST_MS = 1600
+
+    def __init__(self, win, caption=False):
+        super().__init__(spacing=6)
+        self.win = win
+        self.buttons = []
+        self._timer = 0
+        if caption:
+            self.pack_start(label("UMLAUTE", "bro-label"), False, False, 4)
+        for ch in UMLAUT_KEYS:
+            btn = button(ch, "bro-umlaut", lambda b: self.on_click(b.ch))
+            btn.ch = ch
+            btn.set_focus_on_click(False)       # keep the cursor in the text entry
+            set_a11y(btn, "Umlaut " + ch + " kopieren und einfügen")
+            self.pack_start(btn, False, False, 0)
+            self.buttons.append(btn)
+        self.toast = label("", "bro-gain")
+        self.pack_start(self.toast, False, False, 6)
+
+    def on_click(self, ch):
+        self.win.insert_umlaut(ch)
+        self.show_toast(ch + " kopiert")
+
+    def show_toast(self, text, ms=None):
+        self.toast.set_text(text)
+        if self._timer:
+            GLib.source_remove(self._timer)
+        self._timer = GLib.timeout_add(ms or self.TOAST_MS, self._clear_toast)
+
+    def _clear_toast(self):
+        self._timer = 0
+        self.toast.set_text("")
+        return False
+
+
+
+NO_SOUND = ("Für den Ton braucht das Spiel GStreamer: sudo apt install gir1.2-gstreamer-1.0 "
+            "gstreamer1.0-plugins-base gstreamer1.0-plugins-good")
+
+
+class Player:
+    """Plays one sound file at a time with GStreamer (playbin). Never raises."""
+
+    def __init__(self):
+        self.bin = None
+        self.on_done = None
+        self.queue = []
+
+    @property
+    def ok(self):
+        return HAVE_GST
+
+    def _ensure(self):
+        if self.bin is None and HAVE_GST:
+            self.bin = Gst.ElementFactory.make("playbin", None)
+            if self.bin is None:
+                return None
+            bus = self.bin.get_bus()
+            bus.add_signal_watch()
+            bus.connect("message::eos", self._end)
+            bus.connect("message::error", self._end)
+        return self.bin
+
+    def play(self, paths, on_done=None):
+        """Play one path or a list of paths one after another. False if it can't."""
+        self.stop()
+        if isinstance(paths, str):
+            paths = [paths]
+        paths = [x for x in paths if x and os.path.isfile(x)]
+        if not paths or self._ensure() is None:
+            return False
+        self.queue = paths[1:]
+        self.on_done = on_done
+        return self._start(paths[0])
+
+    def _start(self, path):
+        self.bin.set_property("uri", GLib.filename_to_uri(os.path.abspath(path), None))
+        if self.bin.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+            self.bin.set_state(Gst.State.NULL)
+            self._finish()
+            return False
+        return True
+
+    def _end(self, _bus, _msg):
+        self.bin.set_state(Gst.State.NULL)
+        if self.queue:
+            nxt = self.queue.pop(0)
+            if self._start(nxt):
+                return
+        self._finish()
+
+    def _finish(self):
+        cb, self.on_done, self.queue = self.on_done, None, []
+        if cb:
+            cb()
+
+    def playing(self):
+        return self.on_done is not None or bool(self.queue)
+
+    def stop(self):
+        if self.bin is not None:
+            self.bin.set_state(Gst.State.NULL)
+        self.queue = []
+        cb, self.on_done = self.on_done, None
+        if cb:
+            cb()
+
+
+class Sfx:
+    """1.7: short 8-bit sound effects (data/audio/sfx/*.wav), with their own
+    playbin so they never stop Lena's voice or a recording playback.
+    Silent when „Töne“ is off, when GStreamer is missing or a file is absent."""
+
+    NAMES = ("coin", "right", "wrong", "win")
+
+    def __init__(self, win):
+        self.win = win
+        self.player = Player()
+
+    def enabled(self):
+        return bool(self.win.progress.settings.get("sounds", True))
+
+    def play(self, *names, coins=0):
+        """Play the named effects one after another. coins > 0 adds the coin pling."""
+        names = list(names)
+        if coins and "coin" not in names:
+            names.append("coin")
+        if not names or not self.enabled():
+            return False
+        paths = [audio_file("sfx/" + n + ".wav") for n in names]
+        paths = [x for x in paths if x]
+        if not paths:
+            return False
+        try:
+            return self.player.play(paths)
+        except Exception:   # sound must never break the game
+            return False
+
+
+class Recorder:
+    """Records the microphone to a 16 kHz mono WAV with GStreamer.
+
+    No microphone, no sound server, no GStreamer: on_error(message) is called,
+    nothing crashes."""
+
+    MAX_SECONDS = 7
+
+    def __init__(self):
+        self.pipe = None
+        self.path = None
+        self.on_done = self.on_error = None
+        self.timer = 0
+
+    def start(self, path, on_done, on_error):
+        self.cancel()
+        self.path, self.on_done, self.on_error = path, on_done, on_error
+        if not HAVE_GST:
+            GLib.idle_add(self._fail, "Zum Aufnehmen braucht das Spiel GStreamer.")
+            return False
+        try:
+            self.pipe = Gst.parse_launch(
+                "autoaudiosrc ! audioconvert ! audioresample ! "
+                "audio/x-raw,format=S16LE,rate=16000,channels=1 ! wavenc ! "
+                "filesink name=out")
+            self.pipe.get_by_name("out").set_property("location", path)
+        except GLib.Error as err:
+            self.pipe = None
+            GLib.idle_add(self._fail, "Aufnehmen geht nicht: {}".format(err.message))
+            return False
+        bus = self.pipe.get_bus()
+        bus.add_signal_watch()
+        bus.connect("message::eos", self._eos)
+        bus.connect("message::error", self._error)
+        if self.pipe.set_state(Gst.State.PLAYING) == Gst.StateChangeReturn.FAILURE:
+            GLib.idle_add(self._fail, "Kein Mikrofon gefunden.")
+            return False
+        self.timer = GLib.timeout_add_seconds(self.MAX_SECONDS, self._auto_stop)
+        return True
+
+    def recording(self):
+        return self.pipe is not None
+
+    def _auto_stop(self):
+        self.timer = 0
+        self.stop()
+        return False
+
+    def stop(self):
+        """Finish the file; on_done(path) follows when it is written."""
+        if self.pipe is not None:
+            self.pipe.send_event(Gst.Event.new_eos())
+
+    def _eos(self, _bus, _msg):
+        cb, path = self.on_done, self.path
+        self._teardown()
+        if cb:
+            cb(path)
+
+    def _error(self, _bus, msg):
+        err, _dbg = msg.parse_error()
+        self._fail("Kein Mikrofon gefunden ({}).".format(err.message))
+
+    def _fail(self, text):
+        cb = self.on_error
+        self._teardown()
+        if cb:
+            cb(text)
+        return False
+
+    def _teardown(self):
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+        if self.pipe is not None:
+            self.pipe.get_bus().remove_signal_watch()
+            self.pipe.set_state(Gst.State.NULL)
+        self.pipe = None
+        self.on_done = self.on_error = None
+
+    def cancel(self):
+        self.on_done = self.on_error = None
+        self._teardown()
+
+
+def play_button(text, handler):
+    btn = button(text, "bro-play", handler)
+    if not HAVE_GST:
+        btn.set_sensitive(False)
+        btn.set_tooltip_text(NO_SOUND)
+    return btn
+
+
+class CoinBadge(Gtk.Box):
+    """A little gold coin and the coin count, in the header."""
+
+    def __init__(self):
+        super().__init__(spacing=6)
+        path = find_data_file("coin.png")
+        if path:
+            self.pack_start(Gtk.Image.new_from_file(path), False, False, 0)
+        self.text = label("0", "bro-coin-label")
+        self.pack_start(self.text, False, False, 0)
+        self.pack_start(label("Münzen", "bro-sub"), False, False, 0)
+        set_a11y(self, "Münzen")
+
+    def set_coins(self, n):
+        self.text.set_text(str(n))
+
+
+def credit_box(logo_size=40):
+    """Tux Bros logo and the credit: just Tux Bros."""
+    box = Gtk.Box(spacing=8)
+    logo = find_data_file("tux-bros.jpg")
+    if logo:
+        try:
+            pix = GdkPixbuf.Pixbuf.new_from_file_at_size(logo, logo_size, logo_size)
+            box.pack_start(Gtk.Image.new_from_pixbuf(pix), False, False, 0)
+        except GLib.Error:
+            pass
+    lines = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+    lines.set_valign(Gtk.Align.CENTER)
+    lines.pack_start(label("© 2026 " + AUTHOR, "bro-credit"), False, False, 0)
+    box.pack_start(lines, False, False, 0)
+    return box
+
+
+# ---------------------------------------------------------------- pages ---
+def set_button_kind(btn, kind):
+    ctx = btn.get_style_context()
+    for c in ("bro-primary", "bro-unlock", "bro-locked-btn"):
+        ctx.remove_class(c)
+    if kind:
+        ctx.add_class(kind)
+
+
+def small_lock():
+    path = find_data_file("lock.png")
+    if not path:
+        return None
+    try:
+        return Gtk.Image.new_from_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_size(path, 16, 16))
+    except GLib.Error:
+        return None
+
+
+class StoryTile(Gtk.Box):
+    """One Geschichte on the main screen: picture, title, state, buttons."""
+
+    def __init__(self, win, story, number):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL)
+        self.win, self.story, self.number = win, story, number
+        self.get_style_context().add_class("bro-card")
+        self.set_size_request(310, -1)
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        inner.set_border_width(10)
+        self.pack_start(inner, True, True, 0)
+        ep = story["ep"]
+        self.overlay = Gtk.Overlay()
+        self.picture = Picture(290, 218, radius=10)
+        path = find_data_file("tiles/" + story["tile"]) if story.get("tile") else None
+        if path:
+            self.picture.set_path(path)
+        self.overlay.add(self.picture)
+        self.lock = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.lock.get_style_context().add_class("bro-locked")
+        self.lock.set_size_request(290, 218)
+        self.lock.set_halign(Gtk.Align.CENTER)
+        self.lock.set_valign(Gtk.Align.CENTER)
+        inner_lock = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        inner_lock.set_valign(Gtk.Align.CENTER)
+        inner_lock.set_vexpand(True)
+        lock_png = find_data_file("lock.png")
+        if lock_png:
+            inner_lock.pack_start(Gtk.Image.new_from_file(lock_png), False, False, 0)
+        self.lock_price = label("", xalign=0.5)
+        inner_lock.pack_start(self.lock_price, False, False, 0)
+        self.lock.pack_start(inner_lock, True, True, 0)
+        self.overlay.add_overlay(self.lock)
+        inner.pack_start(self.overlay, False, False, 0)
+        tag = "PILOT" if ep.get("pilot") else "FOLGE {}".format(number)
+        head = Gtk.Box(spacing=6)
+        head.pack_start(label("{}  ·  NIVEAU {}".format(tag, ep.get("level", "B1")), "bro-label"),
+                        False, False, 0)
+        badge = label(ep.get("type", "Lesen & Schreiben"), "bro-badge")
+        badge.set_valign(Gtk.Align.CENTER)
+        head.pack_end(badge, False, False, 0)
+        season, line = episode_season(ep)      # 1.7: season badge (no filter chips yet)
+        if season:
+            sbadge = label("{} {}".format(season["icon"], season["name"]), "bro-season")
+            sbadge.set_valign(Gtk.Align.CENTER)
+            sbadge.set_tooltip_text(line)
+            set_a11y(sbadge, "Jahreszeit: " + season["name"])
+            head.pack_end(sbadge, False, False, 0)
+        inner.pack_start(head, False, False, 0)
+        inner.pack_start(label(ep["title_de"], "bro-h2", wrap=True), False, False, 0)
+        inner.pack_start(label(ep["title_en"], "bro-sub", wrap=True), False, False, 0)
+        self.bar = Gtk.ProgressBar()
+        inner.pack_start(self.bar, False, False, 2)
+        self.status = label("", "bro-sub", wrap=True)
+        inner.pack_start(self.status, False, False, 0)
+        row = Gtk.Box(spacing=6)
+        inner.pack_start(row, False, False, 0)
+        self.play_btn = button("Starten", "bro-primary", lambda *_: self.on_play())
+        row.pack_start(self.play_btn, True, True, 0)
+        self.bonus_btn = button("Bonusseite", handler=lambda *_: self.win.open_bonus(self.story))
+        row.pack_start(self.bonus_btn, False, False, 0)
+        self.map_btn = button("Stadtplan", handler=lambda *_: self.win.show_map(self.story["id"]))
+        self.map_btn.set_no_show_all(True)
+        set_a11y(self.map_btn, "Stadtplan öffnen")
+        row.pack_start(self.map_btn, False, False, 0)
+        set_a11y(self, "Geschichte: " + ep["title_de"])
+
+    @property
+    def locked(self):
+        return not self.win.progress.is_unlocked(self.story["id"])
+
+    def on_play(self):
+        p, sid = self.win.progress, self.story["id"]
+        if self.locked:
+            if p.unlock(sid, self.story["price"]):
+                self.win.update_coins()
+                self.win.show_main()
+            return
+        self.win.open_story(self.story)
+
+    def refresh(self):
+        p, sid, ep = self.win.progress, self.story["id"], self.story["ep"]
+        n = len(ep["steps"])
+        st = p.story(sid)
+        self.bonus_btn.hide()
+        self.map_btn.set_visible(not self.locked and sid in MAPS)
+        self.play_btn.set_image(None)
+        if self.locked:
+            price = self.story["price"]
+            self.lock.show_all()
+            self.lock_price.set_text(coins_text(price))
+            self.picture.get_style_context().add_class("bro-dim")
+            self.bar.set_fraction(0)
+            if p.coins >= price:
+                set_button_kind(self.play_btn, "bro-unlock")
+                self.play_btn.set_label("Freischalten: {}".format(coins_text(price)))
+                self.play_btn.set_sensitive(True)
+                self.status.set_text("Genug Münzen zum Öffnen!")
+                self.status.set_tooltip_text(None)
+            else:
+                set_button_kind(self.play_btn, "bro-locked-btn")
+                self.play_btn.set_label("Gesperrt: {}".format(coins_text(price)))
+                lock = small_lock()
+                if lock is not None:
+                    self.play_btn.set_image(lock)
+                    self.play_btn.set_always_show_image(True)
+                self.play_btn.set_sensitive(False)
+                self.status.set_text("Dir fehlen noch {}".format(coins_text(price - p.coins)))
+                self.status.set_tooltip_text("Spiel, wiederhole und übe Wörter, um Münzen zu verdienen.")
+            return
+        set_button_kind(self.play_btn, "bro-primary")
+        self.lock.hide()
+        self.picture.get_style_context().remove_class("bro-dim")
+        self.play_btn.set_sensitive(True)
+        scenes = sum(1 for s in ep["steps"] if s["type"] == "scene")
+        games = n - scenes
+        if st["finished"] and st["pos"] == 0:
+            self.bar.set_fraction(1.0)
+            self.status.set_text("Gelöst! {}-mal gespielt".format(st["plays"]))
+            self.status.set_tooltip_text("Wiederholen bringt jeden Tag ein paar Münzen.")
+            self.play_btn.set_label("Nochmal spielen")
+            if ep.get("bonus"):
+                self.bonus_btn.show()
+                self.bonus_btn.set_label("Bonusseite" if p.has_bonus(sid) else
+                                         "Bonusseite: {}".format(ep["bonus"].get("price", BONUS_PAGE_PRICE)))
+        elif st["pos"] > 0:
+            self.bar.set_fraction(min(1.0, st["pos"] / n))
+            self.status.set_text("Schritt {} von {}".format(st["pos"] + 1, n))
+            self.status.set_tooltip_text(None)
+            self.play_btn.set_label("Weiter")
+        else:
+            self.bar.set_fraction(0)
+            self.status.set_text("{} {} · {} {}".format(scenes, "Szene" if scenes == 1 else "Szenen",
+                                                       games, "Minispiel" if games == 1 else "Minispiele"))
+            self.status.set_tooltip_text(None)
+            self.play_btn.set_label("Starten")
+
+
+def next_home_text(progress):
+    frac, nxt = progress.home_progress()
+    if nxt is None:
+        return 1.0, "Jonas hat es geschafft. Was für ein Detektiv!"
+    return frac, "Nächster Umzug: {}".format(HOME_STAGES[nxt]["de"])
+
+
+class MainPage(Gtk.Box):
+    """Story tiles in two columns that scroll down, and Jonas' home on the
+    right, always in view (it does not scroll), with streak and credits."""
+
+    PANEL_W = 340
+
+    def __init__(self, win):
+        super().__init__(spacing=18)
+        self.win = win
+        self.set_border_width(16)
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        self.pack_start(left, True, True, 0)
+        left.pack_start(label("GESCHICHTEN", "bro-label"), False, False, 0)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.scroll = scroll
+        self.grid = flowbox(14, 2)
+        self.grid.set_homogeneous(True)
+        self.grid.set_min_children_per_line(2)
+        self.grid.set_sort_func(self._sort)
+        scroll.add(self.grid)
+        left.pack_start(scroll, True, True, 0)
+        self.tiles = []
+        for i, story in enumerate(win.stories):
+            tile = StoryTile(win, story, i)
+            tile.order = i
+            self.tiles.append(tile)
+            self.grid.add(tile)
+
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        right.set_size_request(self.PANEL_W + 20, -1)
+        self.pack_start(right, False, False, 0)
+        right.pack_start(label("MEIN ZUHAUSE", "bro-label"), False, False, 0)
+        self.home_btn = Gtk.Button()
+        self.home_btn.get_style_context().add_class("bro-home-btn")
+        self.home_btn.connect("clicked", lambda *_: win.show_home())
+        set_a11y(self.home_btn, "Mein Zuhause öffnen")
+        hin = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        hin.set_border_width(10)
+        self.home_btn.add(hin)
+        self.home_pic = Picture(self.PANEL_W, 176, radius=10, fill=True)
+        hin.pack_start(self.home_pic, False, False, 0)
+        gap = Gtk.Box()                           # 1.6: more air between house and room
+        gap.set_size_request(-1, HOME_PIC_GAP)
+        hin.pack_start(gap, False, False, 0)
+        self.room_pic = Picture(self.PANEL_W, 191, radius=10, fill=True)
+        hin.pack_start(self.room_pic, False, False, 0)
+        self.home_name = label("", "bro-h2", wrap=True)
+        hin.pack_start(self.home_name, False, False, 0)
+        self.home_bar = Gtk.ProgressBar()
+        hin.pack_start(self.home_bar, False, False, 0)
+        self.home_next = label("", "bro-sub", wrap=True)
+        hin.pack_start(self.home_next, False, False, 0)
+        right.pack_start(self.home_btn, False, False, 0)
+        self.streak = label("", "bro-gain", wrap=True)
+        right.pack_start(self.streak, False, False, 0)
+        right.pack_end(credit_box(), False, False, 0)
+
+    def _sort(self, a, b):
+        ta, tb = a.get_child(), b.get_child()
+        ka, kb = (ta.locked, ta.order), (tb.locked, tb.order)
+        return (ka > kb) - (ka < kb)
+
+    def ordered_tiles(self):
+        """Tiles in screen order: played or open stories first, then the locked ones."""
+        return sorted(self.tiles, key=lambda t: (t.locked, t.order))
+
+    def refresh(self):
+        p = self.win.progress
+        for tile in self.tiles:
+            tile.refresh()
+        self.grid.invalidate_sort()
+        stage = p.home_stage()
+        s = HOME_STAGES[stage]
+        path = find_data_file(s["image"])
+        if path:
+            self.home_pic.set_path(path)
+        self.room_pic.set_pixbuf(room_pixbuf(p))
+        self.home_name.set_text(s["de"])
+        frac, text = next_home_text(p)
+        self.home_bar.set_fraction(frac)
+        self.home_next.set_text(text)
+        days = p.streak["days"]
+        self.streak.set_text("Serie: {} Tag{} in Folge".format(days, "" if days == 1 else "e")
+                             if days else "")
+
+
+def gallery_items(win):
+    """(story, bonus page, owned) for every story that has a bonus page."""
+    out = []
+    for s in win.stories:
+        b = s["ep"].get("bonus")
+        if b:
+            out.append((s, b, win.progress.has_bonus(s["id"])))
+    return out
+
+
+GALLERY_STYLE = [   # tiny flat: corkboard, apartment: frames, house: gallery wall
+    {"wall": "bro-cork", "frame": "bro-polaroid", "pad": 5, "caption": "bro-caption",
+     "pin": True, "title": "Pinnwand"},
+    {"wall": "bro-framewall", "frame": "bro-frame", "pad": 6, "caption": "bro-caption-light",
+     "pin": False, "title": "Bilderrahmen"},
+    {"wall": "bro-gallerywall", "frame": "bro-goldframe", "pad": 7, "caption": "bro-caption",
+     "pin": False, "title": "Galeriewand"},
+]
+
+
+class HomePage(Gtk.Box):
+    """Mein Zuhause: the room (pixel art) with what was bought, Einrichten
+    (the shop, merged into the home) and the bonus pictures."""
+
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.win = win
+        self.set_border_width(16)
+        head = Gtk.Box(spacing=12)
+        self.pack_start(head, False, False, 0)
+        head.pack_start(label("Mein Zuhause", "bro-h1"), False, False, 0)
+        self.stage_lbl = label("", "bro-sub")
+        self.stage_lbl.set_valign(Gtk.Align.END)
+        head.pack_start(self.stage_lbl, False, False, 0)
+        head.pack_end(button("Alle Wohnungen", handler=lambda *_: win.show_ladder()), False, False, 0)
+        body = Gtk.Box(spacing=16)
+        self.pack_start(body, True, True, 0)
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        body.pack_start(left, False, False, 0)
+        self.room = Picture(640, 360, radius=12)
+        self.room.set_valign(Gtk.Align.START)
+        left.pack_start(self.room, False, False, 0)
+        self.next_lbl = label("", "bro-sub", wrap=True)
+        left.pack_start(self.next_lbl, False, False, 0)
+        self.bar = Gtk.ProgressBar()
+        left.pack_start(self.bar, False, False, 0)
+        self.msg = label("", "bro-gain", wrap=True)
+        left.pack_start(self.msg, False, False, 0)
+        # 1.7: Trophäenregal, one keepsake per solved case
+        left.pack_start(label("TROPHÄENREGAL", "bro-label"), False, False, 4)
+        self.shelf = Gtk.Box(spacing=14)
+        self.shelf.get_style_context().add_class("bro-shelf")
+        left.pack_start(self.shelf, False, False, 0)
+
+        right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        body.pack_start(right, True, True, 0)
+        self.sections = Gtk.Stack()
+        self.sections.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        switcher = Gtk.StackSwitcher()
+        switcher.set_stack(self.sections)
+        switcher.set_halign(Gtk.Align.START)
+        right.pack_start(switcher, False, False, 0)
+        right.pack_start(self.sections, True, True, 0)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.list_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        scroll.add(self.list_box)
+        self.sections.add_titled(scroll, "einrichten", "Einrichten")
+        gscroll = Gtk.ScrolledWindow()
+        gscroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.gallery_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        gscroll.add(self.gallery_box)
+        self.sections.add_titled(gscroll, "bilder", "Bonusbilder")
+        for child in switcher.get_children():   # the English hover help for "Einrichten"
+            if isinstance(child, Gtk.Button) and "Einrichten" in (
+                    getattr(child.get_child(), "get_label", lambda: "")() or ""):
+                en_tooltip(child, "Einrichten")
+        self.switcher = switcher
+        back = button("Zurück", handler=lambda *_: win.show_main())
+        back.set_halign(Gtk.Align.START)
+        self.pack_end(back, False, False, 0)
+        self.buttons = {}
+        self.thumbs = {}
+
+    def fit(self, width, height):
+        w = min(width * 0.6, (height - 270) * 16 / 9, 960)   # 1.7: room for the Trophäenregal
+        self.room.set_box(w, w * 9 / 16)
+
+    def refresh(self):
+        p = self.win.progress
+        stage = p.home_stage()
+        self.stage_lbl.set_text(HOME_STAGES[stage]["de"])
+        self.room.set_pixbuf(room_pixbuf(p))
+        frac, text = next_home_text(p)
+        self.bar.set_fraction(frac)
+        self.next_lbl.set_text(text)
+        clear(self.list_box)
+        self.buttons = {}
+        for item in SHOP:
+            outer, inner = card_box(4, 10)
+            row = Gtk.Box(spacing=10)
+            texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            texts.pack_start(label(item["name"], "bro-h2"), False, False, 0)
+            texts.pack_start(label(item["desc"], "bro-sub", wrap=True), False, False, 0)
+            row.pack_start(texts, True, True, 0)
+            if p.owns(item["id"]):
+                btn = button("Gekauft")
+                btn.set_sensitive(False)
+            else:
+                btn = button("Kaufen: {}".format(coins_text(item["price"])), "bro-primary",
+                             self.on_buy)
+                btn.item_id = item["id"]
+                btn.set_sensitive(p.coins >= item["price"])
+            btn.set_valign(Gtk.Align.CENTER)
+            row.pack_end(btn, False, False, 0)
+            inner.pack_start(row, False, False, 0)
+            self.buttons[item["id"]] = btn
+            self.list_box.pack_start(outer, False, False, 0)
+        self.refresh_gallery(stage)
+        self.refresh_shelf()
+        self.show_all()
+
+    def refresh_shelf(self):
+        """One slot per story: its trophy once the case is solved, else a ?.
+        A picture at data/trophies/<ep id>.png replaces the emoji placeholder."""
+        clear(self.shelf)
+        p = self.win.progress
+        for story in self.win.stories:
+            sid, title = story["id"], story["ep"]["title_de"]
+            trophy = TROPHIES.get(sid, {"glyph": "🏆", "name": "Pokal"})
+            solved = p.story(sid)["finished"]
+            slot = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            slot.set_size_request(TROPHY_SIZE, -1)
+            if solved:
+                path = trophy_image(sid)
+                if path:
+                    pic = Picture(TROPHY_SIZE, TROPHY_SIZE, radius=0)
+                    pic.set_path(path)
+                    slot.pack_start(pic, False, False, 0)
+                else:
+                    slot.pack_start(label(trophy["glyph"], "bro-trophy", xalign=0.5), False, False, 0)
+                slot.pack_start(label(trophy["name"], "bro-trophy-name", xalign=0.5, wrap=True),
+                                False, False, 0)
+                slot.set_tooltip_text("Gelöst: " + title)
+                set_a11y(slot, "{}, aus „{}“".format(trophy["name"], title))
+            else:
+                slot.pack_start(label("?", "bro-trophy-empty", xalign=0.5), False, False, 0)
+                slot.pack_start(label("noch offen", "bro-trophy-name", xalign=0.5), False, False, 0)
+                slot.set_tooltip_text("Löse „{}“, dann steht hier etwas.".format(title))
+            self.shelf.pack_start(slot, False, False, 0)
+
+    def refresh_gallery(self, stage):
+        clear(self.gallery_box)
+        self.thumbs = {}
+        style = GALLERY_STYLE[stage]
+        wall = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        wall.get_style_context().add_class(style["wall"])
+        grid = flowbox(14, 3)
+        grid.set_border_width(14)
+        grid.set_homogeneous(True)
+        wall.pack_start(grid, False, False, 0)
+        for story, bonus, owned in gallery_items(self.win):
+            cell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            if style["pin"]:
+                cell.pack_start(label("●", "bro-pin", xalign=0.5), False, False, 0)
+            frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+            frame.get_style_context().add_class(style["frame"])
+            frame.set_border_width(style["pad"])
+            frame.set_halign(Gtk.Align.CENTER)
+            pic = Picture(140, 105, radius=2, fill=True)
+            if owned:
+                pic.set_path(find_data_file("scenes/" + bonus["image"]))
+                frame.pack_start(pic, False, False, 0)
+                if style["pin"]:
+                    frame.pack_start(label(bonus["title_de"], "bro-caption", xalign=0.5,
+                                           wrap=True), False, False, 0)
+                btn = Gtk.Button()
+                btn.get_style_context().add_class("bro-thumb")
+                btn.set_halign(Gtk.Align.CENTER)
+                btn.add(frame)
+                btn.connect("clicked", lambda _b, sid=story["id"]: self.win.show_gallery(sid))
+                set_a11y(btn, "Bonusbild: " + bonus["title_de"])
+                cell.pack_start(btn, False, False, 0)
+                if not style["pin"]:
+                    cell.pack_start(label(bonus["title_de"], style["caption"], xalign=0.5,
+                                          wrap=True), False, False, 0)
+            else:
+                ov = Gtk.Overlay()
+                tile = find_data_file("tiles/" + story["tile"]) if story.get("tile") else None
+                pic.set_path(tile)
+                pic.get_style_context().add_class("bro-dim")
+                ov.add(pic)
+                lock = small_lock()
+                if lock is not None:
+                    lock.set_halign(Gtk.Align.CENTER)
+                    lock.set_valign(Gtk.Align.CENTER)
+                    ov.add_overlay(lock)
+                frame.pack_start(ov, False, False, 0)
+                cell.pack_start(frame, False, False, 0)
+                cell.pack_start(label("Gesperrt", style["caption"], xalign=0.5), False, False, 0)
+            self.thumbs[story["id"]] = owned
+            grid.add(cell)
+        self.gallery_box.pack_start(wall, False, False, 0)
+        self.gallery_box.pack_start(label(
+            "Löse einen Fall und kauf seine Bonusseite. Ihr Bild hängt dann hier.",
+            "bro-hint", wrap=True), False, False, 4)
+
+    def on_buy(self, btn):
+        if self.win.progress.buy(btn.item_id):
+            name = next(i["name"] for i in SHOP if i["id"] == btn.item_id)
+            self.msg.set_text("Gekauft: {}! Schau mal ins Zimmer.".format(name))
+            self.win.update_coins()
+        self.refresh()
+
+
+class GalleryPage(Gtk.Box):
+    """One bonus picture big, with Weiter to the next one."""
+
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.win = win
+        self.set_border_width(16)
+        self.ids = []
+        self.index = 0
+        self.title = label("", "bro-h1")
+        self.pack_start(self.title, False, False, 0)
+        self.sub = label("", "bro-sub")
+        self.pack_start(self.sub, False, False, 0)
+        self.picture = Picture(480, 360, radius=12)
+        self.picture.set_halign(Gtk.Align.CENTER)
+        self.pack_start(self.picture, True, True, 0)
+        foot = Gtk.Box(spacing=10)
+        self.pack_end(foot, False, False, 0)
+        foot.pack_start(button("Zurück", handler=lambda *_: win.show_home()), False, False, 0)
+        self.count = label("", "bro-sub")
+        foot.pack_start(self.count, True, True, 0)
+        self.next_btn = button("Weiter", "bro-primary", lambda *_: self.next())
+        foot.pack_end(self.next_btn, False, False, 0)
+
+    def fit(self, width, height):
+        h = max(240, height - 210)      # title, subtitle and the Weiter row
+        w = min(width - 40, h * 4 / 3)
+        self.picture.set_box(w, w * 3 / 4)
+
+    def show(self, sid):
+        self.ids = [s["id"] for s, _b, owned in gallery_items(self.win) if owned]
+        if sid not in self.ids:
+            return False
+        self.index = self.ids.index(sid)
+        self._load()
+        return True
+
+    def next(self):
+        if self.ids:
+            self.index = (self.index + 1) % len(self.ids)
+            self._load()
+
+    def _load(self):
+        story = self.win.story_by_id(self.ids[self.index])
+        bonus = story["ep"]["bonus"]
+        self.title.set_text(bonus["title_de"])
+        self.sub.set_text(story["ep"]["title_de"])
+        self.picture.set_path(find_data_file("scenes/" + bonus["image"]))
+        self.count.set_text("Bild {} von {}".format(self.index + 1, len(self.ids)))
+        self.next_btn.set_sensitive(len(self.ids) > 1)
+
+
+class MapPage(Gtk.Box):
+    """1.7: Stadtplan, a painted town map with a few facts (hover = English)."""
+
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.win = win
+        self.set_border_width(16)
+        self.title = label("", "bro-h1")
+        self.pack_start(self.title, False, False, 0)
+        self.sub = label("", "bro-sub")
+        self.pack_start(self.sub, False, False, 0)
+        body = Gtk.Box(spacing=16)
+        self.pack_start(body, True, True, 0)
+        self.picture = Picture(560, 420, radius=12)
+        self.picture.set_valign(Gtk.Align.START)
+        body.pack_start(self.picture, False, False, 0)
+        outer, self.facts = card_box(10, 16)
+        outer.set_valign(Gtk.Align.START)
+        body.pack_start(outer, True, True, 0)
+        back = button("Zurück", handler=lambda *_: win.show_main())
+        back.set_halign(Gtk.Align.START)
+        self.pack_end(back, False, False, 0)
+
+    def fit(self, width, height):
+        h = max(240, height - 150)
+        w = max(320, min(width - 32 - 16 - 320, h * 4 / 3))
+        self.picture.set_box(w, w * 3 / 4)
+
+    def show(self, ep_id):
+        info = MAPS.get(ep_id)
+        if not info:
+            return False
+        self.title.set_text(info["title"])
+        self.sub.set_text(info["sub"])
+        self.picture.set_path(find_data_file(info["image"]))
+        clear(self.facts)
+        self.facts.pack_start(label("GUT ZU WISSEN", "bro-label"), False, False, 0)
+        line = Gtk.Box()
+        line.get_style_context().add_class("bro-accent-line")
+        self.facts.pack_start(line, False, False, 0)
+        for de, en in info["facts"]:
+            fact = label("• " + de, "bro-line", wrap=True)
+            fact.set_tooltip_text(en)
+            self.facts.pack_start(fact, False, False, 0)
+        self.facts.pack_start(label("Fahr mit der Maus über einen Satz für Englisch.", "bro-hint",
+                                    wrap=True), False, False, 4)
+        self.show_all()
+        return True
+
+
+class LadderPage(Gtk.Box):
+    """Tiny flat, apartment, house: where Jonas lives as your German grows."""
+
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.win = win
+        self.set_border_width(18)
+        self.pack_start(label("Jonas' Weg zum Traumhaus", "bro-h1"), False, False, 0)
+        self.pack_start(label("Jede Münze, die du mit Lesen, Spielen und Üben verdienst, bringt "
+                              "Jonas näher an sein nächstes Zuhause. Ausgeben ist kein Problem: "
+                              "Jonas muss nie wieder ausziehen.", "bro-sub", wrap=True), False, False, 0)
+        self.pack_start(label(LADDER_NOTE, "bro-sub", wrap=True), False, False, 0)
+        self.row = Gtk.Box(spacing=14, homogeneous=True)
+        self.pack_start(self.row, False, False, 6)
+        self.cards = []
+        for i, s in enumerate(HOME_STAGES):
+            outer, inner = card_box(6, 10)
+            pic = Picture(300, 225, radius=10)
+            path = find_data_file(s["image"])
+            if path:
+                pic.set_path(path)
+            inner.pack_start(pic, False, False, 0)
+            inner.pack_start(label(s["de"], "bro-h2"), False, False, 0)
+            inner.pack_start(label(s["desc"], "bro-sub", wrap=True), False, False, 0)
+            state = label("", "bro-gain")
+            inner.pack_start(state, False, False, 0)
+            # 1.6: only the home Jonas lives in now is a button; it opens his room
+            click = Gtk.Button()
+            click.get_style_context().add_class("bro-home-card")
+            click.add(outer)
+            click.set_sensitive(False)
+            click.connect("clicked", lambda *_: win.show_home())
+            set_a11y(click, s["de"])
+            self.row.pack_start(click, True, True, 0)
+            self.cards.append((click, outer, pic, state, s))
+        self.next_lbl = label("", "bro-sub")
+        self.pack_start(self.next_lbl, False, False, 0)
+        self.bar = Gtk.ProgressBar()
+        self.pack_start(self.bar, False, False, 0)
+        back = button("Zurück", handler=lambda *_: win.show_home())
+        back.set_halign(Gtk.Align.START)
+        self.pack_end(back, False, False, 0)
+
+    def refresh(self):
+        p = self.win.progress
+        stage = p.home_stage()
+        for i, (click, outer, pic, state, s) in enumerate(self.cards):
+            ctx = outer.get_style_context()
+            ctx.remove_class("bro-card-current")
+            pic.get_style_context().remove_class("bro-dim")
+            click.set_sensitive(i == stage)
+            if i == stage:
+                ctx.add_class("bro-card-current")
+                state.set_text("Jonas wohnt jetzt hier")
+                set_a11y(click, s["de"] + ". Jonas wohnt jetzt hier. Öffnet Mein Zuhause.")
+            elif i < stage:
+                state.set_text("Geschafft")
+            else:
+                pic.get_style_context().add_class("bro-dim")
+                state.set_text("Noch nicht")
+        frac, text = next_home_text(p)
+        self.bar.set_fraction(frac)
+        self.next_lbl.set_text(text)
+
+
+class ScenePage(Gtk.Box):
+    """Picture on the left, a flip card with the text on the right."""
+
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.win = win
+        self.bonus_mode = False
+        self.set_border_width(16)
+        body = Gtk.Box(spacing=16)
+        self.pack_start(body, True, True, 0)
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        body.pack_start(left, False, False, 0)
+        self.picture = Picture(560, 420, radius=12)
+        self.picture.set_valign(Gtk.Align.START)
+        left.pack_start(self.picture, False, False, 0)
+        # only scenes with sound (Lena's intro, the voicemail) show this
+        self.sound_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        left.pack_start(self.sound_box, False, False, 0)
+        self.sound_btn = play_button("Anhören", lambda *_: self.on_sound())
+        self.sound_box.pack_start(self.sound_btn, False, False, 0)
+        self.sound_note = label("", "bro-hint", wrap=True)
+        self.sound_box.pack_start(self.sound_note, False, False, 0)
+        self.sound_path = None
+        self.sound_label = ""
+
+        # A click anywhere on the card flips it. The EventBox sits ABOVE its
+        # child (set_above_child): an EventBox below its child never saw
+        # clicks on the text, because the ScrolledWindow inside takes them.
+        # That was the 1.0.0 bug. Since the box now sits on top, it also
+        # passes the mouse wheel on to the text, so long texts still scroll.
+        self.card_event = Gtk.EventBox()
+        self.card_event.set_visible_window(False)
+        self.card_event.set_above_child(True)
+        self.card_event.add_events(Gdk.EventMask.BUTTON_PRESS_MASK
+                                   | Gdk.EventMask.SCROLL_MASK
+                                   | Gdk.EventMask.SMOOTH_SCROLL_MASK)
+        self.card_event.connect("button-press-event", self.on_card_press)
+        self.card_event.connect("scroll-event", self.on_card_scroll)
+        self.card_event.set_size_request(380, 300)
+        self.card_event.set_hexpand(True)
+        # 1.7: the card is exactly as tall as the picture, so both bottoms line up
+        self.card_event.set_vexpand(False)
+        self.card_event.set_valign(Gtk.Align.START)
+        body.pack_start(self.card_event, True, True, 0)
+
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        self.stack.set_transition_duration(220)
+        self.stack.set_homogeneous(True)
+        self.card_event.add(self.stack)
+        self.de = self._face("DEUTSCH")
+        self.en = self._face("ENGLISCH")
+        self.stack.add_named(self.de["box"], "de")
+        self.stack.add_named(self.en["box"], "en")
+        set_a11y(self.card_event, "Geschichtenkarte. Klick, um sie umzudrehen.")
+
+        foot = Gtk.Box(spacing=10)
+        self.pack_start(foot, False, False, 0)
+        self.prev_btn = button("Zurück", handler=lambda *_: self.on_prev())
+        foot.pack_start(self.prev_btn, False, False, 0)
+        self.flip_btn = button("Umdrehen", handler=lambda *_: self.flip())
+        foot.pack_start(self.flip_btn, False, False, 0)
+        self.hint = label("Klick auf die Karte oder drück die Leertaste.", "bro-hint")
+        foot.pack_start(self.hint, True, True, 0)
+        self.gain = label("", "bro-gain")
+        foot.pack_start(self.gain, False, False, 0)
+        self.progress_lbl = label("", "bro-sub")
+        foot.pack_start(self.progress_lbl, False, False, 8)
+        self.next_btn = button("Weiter", "bro-primary", lambda *_: self.on_next())
+        foot.pack_start(self.next_btn, False, False, 0)
+
+    def fit(self, width, height):
+        """Picture as big as fits next to a readable text card (4:3)."""
+        extra = 70 if self.sound_box.get_visible() else 0
+        avail_h = height - 32 - 12 - 46 - extra
+        avail_w = width - 32 - 16 - 380
+        w = max(320, min(avail_w, (width - 48) * 0.66, avail_h * 4 / 3))
+        self.picture.set_box(w, w * 3 / 4)
+        # 1.7: the text card is as tall as the picture (same top, same bottom);
+        # the text size stays, and the text scrolls only when it does not fit.
+        self.card_event.set_size_request(380, int(w * 3 / 4))
+
+    def _face(self, name):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        box.get_style_context().add_class("bro-paper")
+        inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        inner.set_border_width(16)
+        box.pack_start(inner, True, True, 0)
+        head = label(name, "bro-paper-title")
+        title = label("", "bro-h2 bro-paper-title", wrap=True)
+        inner.pack_start(head, False, False, 0)
+        inner.pack_start(title, False, False, 0)
+        # 1.7: the season line opens the first card of an episode
+        season = label("", "bro-paper-season", wrap=True)
+        season.set_no_show_all(True)
+        inner.pack_start(season, False, False, 0)
+        # 1.7: text, key words and note scroll together, so the card keeps the
+        # picture's height even with many key words
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        text = label("", "bro-paper-text", wrap=True)
+        text.set_xalign(0.0)
+        text.set_yalign(0.0)
+        col.pack_start(text, False, False, 0)
+        words = label("", "bro-paper-words", wrap=True)
+        col.pack_start(words, False, False, 0)
+        note = label("", "bro-paper-note", wrap=True)
+        col.pack_start(note, False, False, 0)
+        scroll.add(col)
+        inner.pack_start(scroll, True, True, 0)
+        return {"box": box, "title": title, "text": text, "words": words, "note": note,
+                "scroll": scroll, "season": season}
+
+    def show_step(self, step, index, total, bonus=False):
+        self.step_pos = (index, total)
+        self.bonus_mode = bonus
+        self.step = step
+        self.picture.set_path(find_data_file("scenes/" + step["image"]))
+        self.de["title"].set_text(step["title_de"])
+        self.de["text"].set_text(step["de"])
+        self.de["words"].set_text("")
+        self.de["note"].set_text("")
+        self.en["title"].set_text(step["title_en"])
+        self.en["text"].set_text(step["en"])
+        esc = GLib.markup_escape_text
+        parts = []
+        for w in step["words"]:
+            de, en, sk = word_parts(w)
+            parts.append("<b>{}</b> = {}{}".format(
+                esc(de), esc(en),
+                "   <i>SK: {}</i>".format(esc(sk)) if sk and self.win.slovak_on() else ""))
+        self.en["words"].set_markup("<b>Wichtige Wörter</b>\n" + "\n".join(parts))
+        note = step.get("note_en", "")
+        self.en["note"].set_text("Grammatik: " + note if note else "")
+        # 1.7: season line on the first card of an episode
+        season, line = episode_season(self.win.ep or {}) if (index == 0 and not bonus) else (None, "")
+        line_en = ""
+        if line:
+            ep_ = self.win.ep or {}
+            line_en = ep_.get("season_line_en") or (season or {}).get("en", "")
+        for face, text in ((self.de, line), (self.en, line_en)):
+            face["season"].set_text(text)
+            face["season"].set_visible(bool(text))
+        if season and line:
+            self.de["season"].set_text("{}  {}".format(season["icon"], line))
+        for face in (self.de, self.en):
+            face["scroll"].get_vadjustment().set_value(0)
+        self.stack.set_visible_child_name("de")
+        self.flip_btn.set_label("Umdrehen")
+        self.gain.set_text("")
+        self.show_sound(step)
+        if bonus:
+            self.progress_lbl.set_text("BONUSSEITE")
+            self.prev_btn.set_sensitive(False)
+            self.next_btn.set_label("Fertig")
+        else:
+            self.progress_lbl.set_text("{} / {}".format(index + 1, total))
+            self.prev_btn.set_sensitive(index > 0)
+            self.next_btn.set_label("Beenden" if index == total - 1 else "Weiter")
+        self.win.refit()
+
+    def show_sound(self, step):
+        rel = step.get("voicemail") or step.get("audio")
+        self.sound_path = audio_file(rel)
+        if not self.sound_path:
+            self.sound_box.hide()
+            return
+        self.sound_label = "Nachricht abhören" if step.get("voicemail") else "Lena zuhören"
+        self.sound_btn.set_label(self.sound_label)
+        self.sound_note.set_text(
+            ("Karins Nachricht, mit allem, was man im Hintergrund hört. Hör genau hin."
+             if step.get("voicemail") else "Lena erzählt den Anfang der Geschichte.")
+            if HAVE_GST else NO_SOUND)
+        self.sound_box.show_all()
+
+    def on_sound(self):
+        player = self.win.player
+        if player.playing():
+            player.stop()
+            return
+        if player.play(self.sound_path, on_done=self._sound_done):
+            self.sound_btn.set_label("Stopp")
+
+    def _sound_done(self):
+        self.sound_btn.set_label(self.sound_label)
+
+    def on_prev(self):
+        self.win.go_step(self.win.pos() - 1)
+
+    def on_next(self):
+        if self.bonus_mode:
+            self.win.show_main()
+        else:
+            self.win.go_step(self.win.pos() + 1)
+
+    def on_card_press(self, _widget, event):
+        if event.button == 1:
+            self.flip()
+        return True
+
+    def on_card_scroll(self, _widget, event):
+        """Mouse wheel over the card scrolls the visible text."""
+        face = self.de if self.stack.get_visible_child_name() == "de" else self.en
+        adj = face["scroll"].get_vadjustment()
+        if event.direction == Gdk.ScrollDirection.UP:
+            delta = -adj.get_step_increment()
+        elif event.direction == Gdk.ScrollDirection.DOWN:
+            delta = adj.get_step_increment()
+        elif event.direction == Gdk.ScrollDirection.SMOOTH:
+            delta = event.delta_y * adj.get_step_increment()
+        else:
+            return True
+        top = max(adj.get_lower(), adj.get_upper() - adj.get_page_size())
+        adj.set_value(min(max(adj.get_value() + delta, adj.get_lower()), top))
+        return True
+
+    def flip(self):
+        """Turn the card over. Works the same with animations off."""
+        self.stack.set_visible_child_name(
+            "en" if self.stack.get_visible_child_name() == "de" else "de")
+        side = self.stack.get_visible_child_name()
+        self.flip_btn.set_label("Umdrehen" if side == "de" else "Wieder auf Deutsch")
+
+
+GAME_TEXT = {   # German title and instruction per game type (the episodes keep their English)
+    "order": ("Bring den Dialog in die richtige Reihenfolge",
+              "Klick auf die Zeilen in der Reihenfolge, in der sie gesagt wurden."),
+    "gap": ("Ergänze das fehlende Wort",
+            "Schreib das fehlende Wort. Groß- und Kleinschreibung ist egal, und du kannst "
+            "ae, oe, ue und ss für ä, ö, ü und ß schreiben."),
+    "puzzle": ("Bau den Satz", "Bring die Satzteile in die richtige Reihenfolge."),
+    "scramble": ("Ordne die Buchstaben",
+                 "Bring die Buchstaben in die richtige Reihenfolge. Du kannst ae, oe, ue und "
+                 "ss für ä, ö, ü und ß schreiben."),
+    "listen": ("Klick, was du hörst",
+               "Spiel das Geräusch aus Karins Nachricht ab und wähl, was du gehört hast."),
+    "dictation": ("Diktat",
+                  "Hör zu und schreib den Satz. Spiel ihn langsam ab, wenn du willst. Groß- "
+                  "und Kleinschreibung und Satzzeichen sind egal, und du kannst ae, oe, ue und ss schreiben."),
+    "speak": ("Sprich Jonas' Satz",
+              "Hör Jonas zu und nimm dich dann mit demselben Satz auf."),
+}
+
+
+class GamePage(Gtk.Box):
+    """Shared frame for the mini games: title, intro, body, hint row, footer."""
+
+    def __init__(self, win, scroll_body=True, umlauts=False):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.win = win
+        self.set_border_width(16)
+        self.step = None
+        self.solved = False
+        self.mistakes = False
+        self.hints_used = 0
+        self.title = label("", "bro-h1")
+        self.pack_start(self.title, False, False, 0)
+        self.intro = label("", "bro-sub", wrap=True)
+        self.pack_start(self.intro, False, False, 0)
+        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        if scroll_body:
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.add(self.body)
+            self.pack_start(scroll, True, True, 0)
+        else:
+            self.pack_start(self.body, True, True, 0)
+        self.hint_row = Gtk.Box(spacing=8)
+        self.pack_start(self.hint_row, False, False, 0)
+        self.hint_msg = label("", "bro-hint-shown", wrap=True)
+        self.hint_row.pack_end(self.hint_msg, True, True, 0)
+        self.umlaut_bar = None
+        if umlauts:
+            self.umlaut_bar = UmlautBar(win)
+            self.pack_start(self.umlaut_bar, False, False, 0)
+        self.result = label("", wrap=True)
+        self.pack_start(self.result, False, False, 0)
+        foot = Gtk.Box(spacing=10)
+        self.pack_end(foot, False, False, 0)
+        self.prev_btn = button("Zurück", handler=lambda *_: win.go_step(win.pos() - 1))
+        foot.pack_start(self.prev_btn, False, False, 0)
+        self.extra_foot = Gtk.Box(spacing=10)
+        foot.pack_start(self.extra_foot, False, False, 0)
+        self.gain = label("", "bro-gain")
+        foot.pack_start(self.gain, True, True, 0)
+        self.check_btn = button("Prüfen", "bro-primary", lambda *_: self.check())
+        foot.pack_end(self.check_btn, False, False, 0)
+        self.next_btn = button("Weiter", "bro-primary", lambda *_: win.go_step(win.pos() + 1))
+        foot.pack_end(self.next_btn, False, False, 0)
+
+    def hint_button(self, text, cost, handler):
+        btn = button("{} ({})".format(text, coins_text(cost)), "bro-hintbtn")
+        btn.cost = cost
+        btn.connect("clicked", lambda b: self.buy_hint(b, handler))
+        self.hint_row.pack_start(btn, False, False, 0)
+        return btn
+
+    def buy_hint(self, btn, handler):
+        if self.solved:
+            return False
+        if not self.win.progress.spend(btn.cost):
+            self.hint_msg.set_text("Noch nicht genug Münzen für diesen Tipp.")
+            return False
+        self.hints_used += 1
+        self.win.update_coins()
+        handler()
+        return True
+
+    def start(self, step):
+        self.step = step
+        self.solved = False
+        self.mistakes = False
+        self.hints_used = 0
+        title, intro = GAME_TEXT.get(step["type"], (step.get("title_en", ""), ""))
+        self.title.set_text(title)
+        self.intro.set_text(intro)
+        self.result.set_text("")
+        self.gain.set_text("")
+        self.hint_msg.set_text("")
+        self.prev_btn.set_sensitive(self.win.pos() > 0)
+        for child in self.hint_row.get_children():
+            if isinstance(child, Gtk.Button):
+                child.set_sensitive(True)
+
+    def payout(self, extra=0):
+        base, bonus = self.win.progress.game_payout(
+            self.win.ep_id, self.step, perfect=not (self.mistakes or self.hints_used))
+        self.gain.set_text(gain_text(base, bonus, extra))
+        self.win.update_coins()
+        return base, bonus
+
+    def done(self):
+        self.solved = True
+        self.check_btn.hide()
+        self.next_btn.show()
+        for child in self.hint_row.get_children():
+            if isinstance(child, Gtk.Button):
+                child.set_sensitive(False)
+
+
+class OrderPage(GamePage):
+    def __init__(self, win):
+        super().__init__(win)
+        self.pool_order = []
+        self.chosen = []
+        self.english = False
+        self.body.pack_start(label("DEINE REIHENFOLGE", "bro-label"), False, False, 0)
+        self.answer_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.body.pack_start(self.answer_box, False, False, 0)
+        self.body.pack_start(label("ZEILEN  (klick zum Hinzufügen)", "bro-label"), False, False, 0)
+        self.pool_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        self.body.pack_start(self.pool_box, False, False, 0)
+        self.reset_btn = button("Von vorne", handler=lambda *_: self.restart())
+        self.extra_foot.pack_start(self.reset_btn, False, False, 0)
+        self.english_btn = self.hint_button("Englisch zeigen", HINT_ENGLISH, self.hint_english)
+        self.next_line_btn = self.hint_button("Nächste Zeile", HINT_NEXT, self.hint_next)
+
+    def load(self, step):
+        self.start(step)
+        self.english = False
+        self.restart()
+
+    def restart(self):
+        if self.solved:
+            return
+        self.chosen = []
+        self.pool_order = shuffled_indexes(len(self.step["lines"]))
+        self.result.set_text("")
+        self.check_btn.show()
+        self.refresh()
+
+    def _line_text(self, idx):
+        who, text = self.step["lines"][idx]
+        out = "{}:  {}".format(who, text)
+        if self.english:
+            out += "\n      " + self.step["translation_en"][idx]
+        return out
+
+    def _line_button(self, text):
+        btn = button(text, "bro-line")
+        btn.get_child().set_xalign(0.0)
+        btn.get_child().set_line_wrap(True)
+        return btn
+
+    def refresh(self, marks=None):
+        clear(self.answer_box)
+        clear(self.pool_box)
+        for pos, idx in enumerate(self.chosen):
+            btn = self._line_button("{}.  {}".format(pos + 1, self._line_text(idx)))
+            if marks is not None:
+                btn.get_style_context().add_class("bro-ok" if marks[pos] else "bro-bad")
+            if not self.solved:
+                btn.connect("clicked", self.on_remove, idx)
+            self.answer_box.pack_start(btn, False, False, 0)
+        if not self.chosen:
+            self.answer_box.pack_start(label("Noch nichts.", "bro-hint"), False, False, 0)
+        for idx in self.pool_order:
+            if idx in self.chosen:
+                continue
+            btn = self._line_button(self._line_text(idx))
+            btn.connect("clicked", self.on_add, idx)
+            self.pool_box.pack_start(btn, False, False, 0)
+        self.check_btn.set_sensitive(
+            len(self.chosen) == len(self.step["lines"]) and not self.solved)
+        self.show_all()
+        if self.solved:
+            self.check_btn.hide()
+        else:
+            self.next_btn.hide()
+
+    def on_add(self, _btn, idx):
+        self.chosen.append(idx)
+        self.result.set_text("")
+        self.refresh()
+
+    def on_remove(self, _btn, idx):
+        self.chosen.remove(idx)
+        self.result.set_text("")
+        self.refresh()
+
+    def hint_english(self):
+        self.english = True
+        self.english_btn.set_sensitive(False)
+        self.hint_msg.set_text("Unter jeder Zeile steht die englische Übersetzung.")
+        self.refresh()
+
+    def hint_next(self):
+        keep = correct_prefix(self.chosen)
+        self.chosen = self.chosen[:keep]
+        if keep < len(self.step["lines"]):
+            self.chosen.append(keep)
+        self.hint_msg.set_text("Zeile {} ist an der richtigen Stelle.".format(keep + 1))
+        self.refresh()
+
+    def check(self):
+        right = check_order(self.chosen)
+        total = len(self.step["lines"])
+        marks = [pos == idx for pos, idx in enumerate(self.chosen)]
+        if right == total:
+            set_result(self.result, "Perfekt! Genau so haben sie es gesagt.", True)
+            self.win.sfx.play("win", coins=sum(self.payout()))
+            self.done()
+            self.refresh(marks)
+        else:
+            self.mistakes = True
+            self.win.sfx.play("wrong")
+            set_result(self.result, "{} von {} Zeilen sind an der richtigen Stelle. Klick auf "
+                       "eine Zeile, um sie herauszunehmen, und versuch es noch mal."
+                       .format(right, total), False)
+            self.refresh(marks)
+
+
+def length_hint(answer):
+    """'7 Buchstaben' (and the number of words if it is more than one)."""
+    words = answer.split()
+    n = sum(1 for ch in answer if ch.isalpha())
+    text = "{} Buchstaben".format(n)
+    if len(words) > 1:
+        text += " in {} Wörtern".format(len(words))
+    return text
+
+
+class GapPage(GamePage):
+    """Type the missing words, three sentences per page (no scrolling)."""
+
+    PER_PAGE = 3
+
+    def __init__(self, win):
+        super().__init__(win, scroll_body=False, umlauts=True)
+        self.entries = []
+        self.cards = []
+        self.hint_labels = []
+        self.revealed = False
+        self.page = 0
+        self.show_btn = button("Lösungen zeigen", handler=lambda *_: self.reveal())
+        self.extra_foot.pack_start(self.show_btn, False, False, 0)
+        self.page_btn = button("Nächste Seite", "bro-primary", lambda *_: self.next_page())
+        self.extra_foot.pack_start(self.page_btn, False, False, 0)
+        self.page_lbl = label("", "bro-label")
+        self.hint_row.pack_start(self.page_lbl, False, False, 0)
+        self.hint_row.pack_start(label("Tipps: die kleinen Knöpfe unter jedem Satz.",
+                                       "bro-hint"), False, False, 0)
+
+    @property
+    def pages(self):
+        return max(1, -(-len(self.entries) // self.PER_PAGE))
+
+    def page_range(self, page=None):
+        page = self.page if page is None else page
+        return range(page * self.PER_PAGE, min(len(self.entries), (page + 1) * self.PER_PAGE))
+
+    def load(self, step):
+        self.start(step)
+        clear(self.body)
+        self.entries, self.cards, self.hint_labels = [], [], []
+        for i, item in enumerate(step["items"]):
+            outer, inner = card_box(6, 12)
+            row = Gtk.Box(spacing=8)
+            if item["before"]:
+                row.pack_start(label(item["before"], "bro-h2", wrap=True), False, False, 0)
+            entry = Gtk.Entry()
+            entry.set_width_chars(14)
+            entry.set_placeholder_text("…")
+            entry.connect("activate", lambda *_: self.check())
+            entry.connect("changed", self.on_changed)
+            set_a11y(entry, "Fehlendes Wort")
+            row.pack_start(entry, False, False, 0)
+            if item["after"]:
+                row.pack_start(label(item["after"], "bro-h2", wrap=True), False, False, 0)
+            inner.pack_start(row, False, False, 0)
+            inner.pack_start(label(item["hint_en"], "bro-hint", wrap=True), False, False, 0)
+            hrow = Gtk.Box(spacing=8)
+            buttons = {}
+            b1 = button("Erster Buchstabe ({})".format(coins_text(HINT_LETTER)), "bro-hintbtn")
+            b1.connect("clicked", lambda b, i=i: self.on_hint(i, "letter"))
+            hrow.pack_start(b1, False, False, 0)
+            buttons["letter"] = b1
+            b2 = button("Wie viele Buchstaben? ({})".format(coins_text(HINT_LENGTH)), "bro-hintbtn")
+            b2.connect("clicked", lambda b, i=i: self.on_hint(i, "length"))
+            hrow.pack_start(b2, False, False, 0)
+            buttons["length"] = b2
+            shown = label("", "bro-hint-shown", wrap=True)
+            hrow.pack_start(shown, True, True, 0)
+            inner.pack_start(hrow, False, False, 0)
+            self.body.pack_start(outer, False, False, 0)
+            self.entries.append(entry)
+            self.cards.append(outer)
+            self.hint_labels.append({"label": shown, "buttons": buttons, "got": set()})
+        self.revealed = False
+        self.page = 0
+        self.show_all()
+        self.check_btn.show()
+        self.check_btn.set_sensitive(True)
+        self.next_btn.hide()
+        self.show_btn.hide()
+        self.show_page()
+
+    def show_page(self):
+        visible = set(self.page_range())
+        for i, card in enumerate(self.cards):
+            card.set_visible(i in visible)
+        self.page_lbl.set_text("SEITE {} VON {}".format(self.page + 1, self.pages)
+                               if self.pages > 1 else "")
+        self.page_btn.hide()
+        if not self.solved:
+            self.check_btn.show()
+        for i in visible:
+            if self.entries[i].get_sensitive():
+                self.entries[i].grab_focus()
+                break
+
+    def next_page(self):
+        if self.page + 1 < self.pages:
+            self.page += 1
+            self.result.set_text("")
+            self.show_page()
+
+    def on_hint(self, i, kind):
+        h = self.hint_labels[i]
+        if self.solved or kind in h["got"]:
+            return False
+        cost = HINT_LETTER if kind == "letter" else HINT_LENGTH
+        if not self.win.progress.spend(cost):
+            self.hint_msg.set_text("Noch nicht genug Münzen für diesen Tipp.")
+            return False
+        self.hints_used += 1
+        self.win.update_coins()
+        item = self.step["items"][i]
+        h["got"].add(kind)
+        h["buttons"][kind].set_sensitive(False)
+        texts = []
+        if "letter" in h["got"]:
+            texts.append("Beginnt mit: " + item["answers"][0][0])
+        if "length" in h["got"]:
+            texts.append(length_hint(item["answers"][0]))
+        h["label"].set_text("    ".join(texts))
+        return True
+
+    def on_changed(self, entry):
+        ctx = entry.get_style_context()
+        ctx.remove_class("bro-bad")
+        ctx.remove_class("bro-ok")
+
+    def check(self):
+        if self.solved:
+            return
+        idx = list(self.page_range())
+        if not all(self.entries[i].get_text().strip() for i in idx):
+            set_result(self.result, "Füll zuerst alle Lücken aus.", False)
+            return
+        good = 0
+        for i in idx:
+            entry, item = self.entries[i], self.step["items"][i]
+            ok = check_gap(entry.get_text(), item["answers"])
+            good += ok
+            ctx = entry.get_style_context()
+            ctx.remove_class("bro-ok")
+            ctx.remove_class("bro-bad")
+            ctx.add_class("bro-ok" if ok else "bro-bad")
+            if ok:
+                entry.set_sensitive(False)
+        if good < len(idx):
+            self.mistakes = True
+            self.win.sfx.play("wrong")
+            set_result(self.result, "{} von {} sind richtig. Verbessere die roten und prüf "
+                       "noch mal.".format(good, len(idx)), False)
+            self.show_btn.show()
+            return
+        if self.page + 1 < self.pages:
+            self.win.sfx.play("right")
+            set_result(self.result, "Richtig! Weiter zur nächsten Seite.", True)
+            self.check_btn.hide()
+            self.page_btn.show()
+            return
+        extra = 0
+        for entry, item in zip(self.entries, self.step["items"]):
+            if typed_real_umlauts(entry.get_text(), item["answers"][0]):
+                extra += self.win.progress.umlaut_bonus()
+        if extra and self.umlaut_bar:
+            self.umlaut_bar.show_toast(UMLAUT_TOAST, 2600)
+        self.finish("Super! Alle Wörter sind richtig.", reward=True, extra=extra)
+
+    def reveal(self):
+        for entry, item in zip(self.entries, self.step["items"]):
+            entry.set_text(item["answers"][0])
+            entry.get_style_context().add_class("bro-ok")
+        self.revealed = True
+        self.finish("Hier sind die Lösungen. Spiel später noch mal, dann gibt es Münzen.",
+                    reward=False)
+
+    def finish(self, message, reward, extra=0):
+        for entry in self.entries:
+            entry.set_sensitive(False)
+        for h in self.hint_labels:
+            for b in h["buttons"].values():
+                b.set_sensitive(False)
+        set_result(self.result, message, True)
+        if reward:
+            self.win.sfx.play("win", coins=sum(self.payout(extra)) + extra)
+        self.done()
+        self.show_btn.hide()
+        self.page_btn.hide()
+
+
+class PuzzlePage(GamePage):
+    """Build each sentence by tapping word pieces in order."""
+
+    def __init__(self, win):
+        super().__init__(win, scroll_body=False)
+        self.item_i = 0
+        self.chosen = []
+        self.pool = []
+        self.item_solved = False
+        self.counter = label("", "bro-label")
+        self.body.pack_start(self.counter, False, False, 0)
+        self.prompt = label("", "bro-h2", wrap=True)
+        self.body.pack_start(self.prompt, False, False, 0)
+        self.body.pack_start(label("DEIN SATZ  (klick auf ein Stück, um es zurückzulegen)",
+                                   "bro-label"), False, False, 0)
+        self.answer = flowbox(8)
+        self.answer.set_size_request(-1, 54)
+        self.body.pack_start(self.answer, False, False, 0)
+        self.body.pack_start(label("STÜCKE  (klick zum Hinzufügen)", "bro-label"), False, False, 0)
+        self.pool_fb = flowbox(8)
+        self.body.pack_start(self.pool_fb, False, False, 0)
+        self.next_item_btn = button("Nächster Satz", "bro-primary", lambda *_: self.next_item())
+        self.extra_foot.pack_start(self.next_item_btn, False, False, 0)
+        self.piece_btn = self.hint_button("Nächstes Stück", HINT_NEXT, self.hint_next)
+
+    def load(self, step):
+        self.start(step)
+        self.item_i = 0
+        self.show_all()
+        self.load_item()
+
+    def item(self):
+        return self.step["items"][self.item_i]
+
+    def load_item(self):
+        it = self.item()
+        self.chosen = []
+        self.pool = shuffled_indexes(len(it["pieces"]))
+        self.item_solved = False
+        self.counter.set_text("SATZ {} VON {}".format(self.item_i + 1, len(self.step["items"])))
+        self.prompt.set_text(it["translation_en"])
+        self.result.set_text("")
+        self.next_item_btn.hide()
+        self.next_btn.hide()
+        self.check_btn.show()
+        self.refresh()
+
+    def refresh(self, marks=None):
+        it = self.item()
+        clear(self.answer)
+        clear(self.pool_fb)
+        for pos, idx in enumerate(self.chosen):
+            b = button(it["pieces"][idx], "bro-piece")
+            if marks is not None:
+                b.get_style_context().add_class("bro-ok" if marks[pos] else "bro-bad")
+            if not self.item_solved:
+                b.connect("clicked", self.on_remove, idx)
+            self.answer.add(b)
+        for idx in self.pool:
+            if idx not in self.chosen:
+                b = button(it["pieces"][idx], "bro-piece")
+                b.connect("clicked", self.on_add, idx)
+                self.pool_fb.add(b)
+        self.answer.show_all()
+        self.pool_fb.show_all()
+        self.check_btn.set_sensitive(len(self.chosen) == len(it["pieces"]) and not self.item_solved)
+
+    def on_add(self, _b, idx):
+        self.chosen.append(idx)
+        self.result.set_text("")
+        self.refresh()
+
+    def on_remove(self, _b, idx):
+        self.chosen.remove(idx)
+        self.result.set_text("")
+        self.refresh()
+
+    def hint_next(self):
+        keep = correct_prefix(self.chosen)
+        self.chosen = self.chosen[:keep]
+        if keep < len(self.item()["pieces"]):
+            self.chosen.append(keep)
+        self.hint_msg.set_text("Noch ein Stück ist an der richtigen Stelle.")
+        self.refresh()
+
+    def check(self):
+        it = self.item()
+        marks = [pos == idx for pos, idx in enumerate(self.chosen)]
+        if len(self.chosen) == len(it["pieces"]) and all(marks):
+            self.item_solved = True
+            set_result(self.result, "Richtig!  " + " ".join(it["pieces"]), True)
+            self.check_btn.hide()
+            if self.item_i == len(self.step["items"]) - 1:
+                self.win.sfx.play("win", coins=sum(self.payout()))
+                self.done()
+            else:
+                self.win.sfx.play("right")
+                self.next_item_btn.show()
+            self.refresh(marks)
+        else:
+            self.mistakes = True
+            self.win.sfx.play("wrong")
+            set_result(self.result, "Noch nicht. Die grünen Stücke sind an der richtigen Stelle.",
+                       False)
+            self.refresh(marks)
+
+    def next_item(self):
+        if self.item_i < len(self.step["items"]) - 1:
+            self.item_i += 1
+            self.load_item()
+
+
+class ScramblePage(GamePage):
+    """Tap the letters (or type) to rebuild each word."""
+
+    def __init__(self, win):
+        super().__init__(win, scroll_body=False, umlauts=True)
+        self.item_i = 0
+        self.umlauts = 0
+        self.item_solved = False
+        self.letter_buttons = []
+        self.counter = label("", "bro-label")
+        self.body.pack_start(self.counter, False, False, 0)
+        self.prompt = label("", "bro-h2", wrap=True)
+        self.body.pack_start(self.prompt, False, False, 0)
+        self.letters = flowbox(6, 30)
+        self.body.pack_start(self.letters, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        self.entry = Gtk.Entry()
+        self.entry.set_width_chars(24)
+        self.entry.set_placeholder_text("Klick auf die Buchstaben oder schreib das Wort.")
+        self.entry.set_width_chars(40)
+        self.entry.connect("activate", lambda *_: self.check())
+        set_a11y(self.entry, "Dein Wort")
+        row.pack_start(self.entry, False, False, 0)
+        row.pack_start(button("Löschen", handler=lambda *_: self.clear_word()), False, False, 0)
+        self.body.pack_start(row, False, False, 0)
+        self.first_shown = label("", "bro-hint-shown")
+        self.body.pack_start(self.first_shown, False, False, 0)
+        self.next_item_btn = button("Nächstes Wort", "bro-primary", lambda *_: self.next_item())
+        self.extra_foot.pack_start(self.next_item_btn, False, False, 0)
+        self.letter_btn = self.hint_button("Erster Buchstabe", HINT_LETTER, self.hint_letter)
+
+    def load(self, step):
+        self.start(step)
+        self.item_i = 0
+        self.umlauts = 0
+        self.show_all()
+        self.load_item()
+
+    def item(self):
+        return self.step["items"][self.item_i]
+
+    def load_item(self):
+        it = self.item()
+        self.item_solved = False
+        self.counter.set_text("WORT {} VON {}".format(self.item_i + 1, len(self.step["items"])))
+        self.prompt.set_text("Bedeutung: " + it["hint_en"])
+        self.first_shown.set_text("")
+        self.entry.set_text("")
+        self.entry.set_sensitive(True)
+        if not self.solved:
+            self.letter_btn.set_sensitive(True)
+        self.result.set_text("")
+        clear(self.letters)
+        self.letter_buttons = []
+        for ch in scramble_letters(it["word"]):
+            b = button(ch if ch == "ß" else ch.upper(), "bro-letter")
+            b.ch = ch
+            b.connect("clicked", self.on_letter)
+            self.letters.add(b)
+            self.letter_buttons.append(b)
+        self.letters.show_all()
+        self.next_item_btn.hide()
+        self.next_btn.hide()
+        self.check_btn.show()
+        self.check_btn.set_sensitive(True)
+
+    def on_letter(self, b):
+        if self.item_solved:
+            return
+        text = self.entry.get_text()
+        ch = b.ch.lower() if text else (b.ch if b.ch == "ß" else b.ch.upper())
+        self.entry.set_text(text + ch)
+        b.set_sensitive(False)
+
+    def clear_word(self):
+        if self.item_solved:
+            return
+        self.entry.set_text("")
+        for b in self.letter_buttons:
+            b.set_sensitive(True)
+
+    def hint_letter(self):
+        self.first_shown.set_text("Beginnt mit: " + self.item()["word"][0])
+        self.letter_btn.set_sensitive(False)
+
+    def check(self):
+        if self.item_solved:
+            return
+        if not self.entry.get_text().strip():
+            set_result(self.result, "Schreib zuerst ein Wort.", False)
+            return
+        it = self.item()
+        if check_scramble(self.entry.get_text(), it["word"]):
+            self.item_solved = True
+            got = 0
+            if typed_real_umlauts(self.entry.get_text(), it["word"]):
+                got = self.win.progress.umlaut_bonus()
+                self.umlauts += got
+                if got and self.umlaut_bar:
+                    self.umlaut_bar.show_toast(UMLAUT_TOAST, 2600)
+            set_result(self.result, "Richtig!  " + it["word"], True)
+            self.entry.set_sensitive(False)
+            self.check_btn.hide()
+            if self.item_i == len(self.step["items"]) - 1:
+                self.win.sfx.play("win", coins=sum(self.payout(self.umlauts)) + got)
+                self.done()
+            else:
+                self.win.sfx.play("right", coins=got)
+                self.next_item_btn.show()
+        else:
+            self.mistakes = True
+            self.win.sfx.play("wrong")
+            set_result(self.result, "Nicht ganz. Lösch das Wort und versuch es noch mal.", False)
+
+    def next_item(self):
+        if self.item_i < len(self.step["items"]) - 1:
+            self.item_i += 1
+            self.load_item()
+
+
+
+class ListenPage(GamePage):
+    """Click what you hear: play a sound from the voicemail, pick 1 of 3."""
+
+    def __init__(self, win):
+        super().__init__(win)
+        self.cards = []
+        self.all_btn = play_button("Ganze Nachricht abhören", lambda *_: self.play_all())
+        self.extra_foot.pack_start(self.all_btn, False, False, 0)
+
+    def load(self, step):
+        self.start(step)
+        clear(self.body)
+        self.cards = []
+        if not HAVE_GST:
+            self.body.pack_start(label(NO_SOUND, "bro-hint-shown", wrap=True), False, False, 0)
+        for i, item in enumerate(step["items"]):
+            outer, inner = card_box(6, 12)
+            top = Gtk.Box(spacing=10)
+            top.pack_start(play_button("Anhören", lambda b, i=i: self.play(i)), False, False, 0)
+            qbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            qbox.pack_start(label("{}. {}".format(i + 1, item["q_de"]), "bro-h2", wrap=True),
+                            False, False, 0)
+            qbox.pack_start(label(item["q_en"], "bro-hint", wrap=True), False, False, 0)
+            top.pack_start(qbox, True, True, 0)
+            inner.pack_start(top, False, False, 0)
+            row = Gtk.Box(spacing=8)
+            btns = []
+            for k, opt in enumerate(item["options"]):
+                b = button(opt, "bro-option")
+                b.connect("clicked", lambda b, i=i, k=k: self.pick(i, k))
+                row.pack_start(b, False, False, 0)
+                btns.append(b)
+            inner.pack_start(row, False, False, 0)
+            self.body.pack_start(outer, False, False, 0)
+            self.cards.append({"buttons": btns, "done": False})
+        self.show_all()
+        self.check_btn.hide()
+        self.next_btn.hide()
+
+    def play(self, i):
+        self.win.player.play(audio_file(self.step["items"][i]["audio"]))
+
+    def play_all(self):
+        self.win.player.play(audio_file("ep4/voicemail.ogg"))
+
+    def pick(self, i, k):
+        card = self.cards[i]
+        if card["done"] or self.solved:
+            return
+        btn = card["buttons"][k]
+        ctx = btn.get_style_context()
+        if k == self.step["items"][i]["answer"]:
+            ctx.add_class("bro-ok")
+            card["done"] = True
+            correct = True
+            for b in card["buttons"]:
+                if b is not btn:
+                    b.set_sensitive(False)
+        else:
+            ctx.add_class("bro-bad")
+            btn.set_sensitive(False)
+            self.mistakes = True
+            correct = False
+        left = sum(1 for c in self.cards if not c["done"])
+        if left == 0:
+            set_result(self.result, "Super Ohren! Du hast jeden Hinweis gehört.", True)
+            self.win.sfx.play("win", coins=sum(self.payout()))
+            self.done()
+        else:
+            self.win.sfx.play("right" if correct else "wrong")
+            set_result(self.result, "Noch {}.".format(left), True)
+
+    def check(self):
+        pass
+
+
+def dictation_tip(ok, wrong, text):
+    """Point at the wrong words by number, without giving them away."""
+    if ok:
+        return ""
+    if not wrong:
+        return DICTATION_ORDER
+    targets = re.findall(r"[A-Za-zÄÖÜäöüß]+", text)
+    nums = sorted({targets.index(w) + 1 for w in wrong})
+    if len(nums) == 1:
+        return "Hör noch mal: Wort {} ist noch nicht richtig.".format(nums[0])
+    return "Hör noch mal: Wörter {} sind noch nicht richtig.".format(
+        " und ".join(str(n) for n in nums))
+
+
+DICTATION_ORDER = "Fast! Prüf die Wortstellung."
+
+
+class DictationPage(GamePage):
+    """Listen and type the sentence; play it slowly if needed."""
+
+    def __init__(self, win):
+        super().__init__(win, umlauts=True)
+        self.entries = []
+        self.marks = []
+        self.english = False
+        self.show_btn = button("Lösungen zeigen", handler=lambda *_: self.reveal())
+        self.extra_foot.pack_start(self.show_btn, False, False, 0)
+        self.english_btn = self.hint_button("Englisch zeigen", HINT_MEANING, self.hint_english)
+
+    def load(self, step):
+        self.start(step)
+        clear(self.body)
+        self.entries, self.marks, self.hints = [], [], []
+        if not HAVE_GST:
+            self.body.pack_start(label(NO_SOUND, "bro-hint-shown", wrap=True), False, False, 0)
+        for i, item in enumerate(step["items"]):
+            outer, inner = card_box(6, 12)
+            row = Gtk.Box(spacing=8)
+            row.pack_start(label("{}.".format(i + 1), "bro-h2"), False, False, 0)
+            row.pack_start(play_button("Anhören", lambda b, i=i: self.play(i, False)), False, False, 0)
+            row.pack_start(play_button("Langsam", lambda b, i=i: self.play(i, True)), False, False, 0)
+            inner.pack_start(row, False, False, 0)
+            entry = Gtk.Entry()
+            entry.set_placeholder_text("Schreib, was du hörst …")
+            entry.connect("activate", lambda *_: self.check())
+            entry.connect("changed", self.on_changed)
+            set_a11y(entry, "Diktat, Satz {}".format(i + 1))
+            inner.pack_start(entry, False, False, 0)
+            mark = label("", "bro-hint-shown", wrap=True)
+            inner.pack_start(mark, False, False, 0)
+            hint = label("", "bro-hint", wrap=True)
+            inner.pack_start(hint, False, False, 0)
+            self.body.pack_start(outer, False, False, 0)
+            self.entries.append(entry)
+            self.marks.append(mark)
+            self.hints.append(hint)
+        self.show_all()
+        self.check_btn.show()
+        self.check_btn.set_sensitive(True)
+        self.next_btn.hide()
+        self.show_btn.hide()
+
+    def play(self, i, slow):
+        item = self.step["items"][i]
+        self.win.player.play(audio_file(item["audio_slow"] if slow else item["audio"]))
+
+    def hint_english(self):
+        for hint, item in zip(self.hints, self.step["items"]):
+            hint.set_text(item["hint_en"])
+        self.hint_msg.set_text("Unter jedem Satz steht jetzt das Englische.")
+
+    def on_changed(self, *_):
+        pass
+
+    def check(self):
+        if self.solved:
+            return
+        if not all(e.get_text().strip() for e in self.entries):
+            set_result(self.result, "Schreib zuerst alle Sätze.", False)
+            return
+        good = 0
+        for entry, mark, item in zip(self.entries, self.marks, self.step["items"]):
+            ok, wrong = check_dictation(entry.get_text(), item["text"])
+            good += ok
+            ctx = entry.get_style_context()
+            ctx.remove_class("bro-ok")
+            ctx.remove_class("bro-bad")
+            ctx.add_class("bro-ok" if ok else "bro-bad")
+            tip = dictation_tip(ok, wrong, item["text"])
+            mark.set_text(tip)
+            if tip == DICTATION_ORDER:
+                en_tooltip(mark, "Wortstellung")
+            else:
+                mark.set_tooltip_text(None)
+        if good == len(self.entries):
+            extra = 0
+            for entry, item in zip(self.entries, self.step["items"]):
+                if typed_real_umlauts(entry.get_text(), item["text"]):
+                    extra += self.win.progress.umlaut_bonus()
+            if extra and self.umlaut_bar:
+                self.umlaut_bar.show_toast(UMLAUT_TOAST, 2600)
+            self.finish("Super! Du hast jedes Wort aufgeschrieben.", True, extra)
+        else:
+            self.mistakes = True
+            self.win.sfx.play("wrong")
+            set_result(self.result, "{} von {} sind richtig. Hör noch mal zu und verbessere "
+                       "die roten.".format(good, len(self.entries)), False)
+            self.show_btn.show()
+
+    def reveal(self):
+        for entry, mark, item in zip(self.entries, self.marks, self.step["items"]):
+            entry.set_text(item["text"])
+            entry.get_style_context().add_class("bro-ok")
+            mark.set_text("")
+        self.finish("Hier sind die Sätze. Spiel später noch mal, dann gibt es Münzen.", False)
+
+    def finish(self, message, reward, extra=0):
+        for entry in self.entries:
+            entry.set_sensitive(False)
+        set_result(self.result, message, True)
+        if reward:
+            self.win.sfx.play("win", coins=sum(self.payout(extra)) + extra)
+        self.done()
+        self.show_btn.hide()
+
+
+class SpeakPage(GamePage):
+    """Say Jonas's line. With Vosk installed the game listens; otherwise you
+    compare your recording with Jonas and rate yourself."""
+
+    def __init__(self, win):
+        super().__init__(win, scroll_body=False)
+        self.recorder = Recorder()
+        self.index = 0
+        self.rec_path = None
+        self.busy = False
+        self.check_btn.hide()
+        self.line = label("", "bro-big", wrap=True)
+        self.body.pack_start(self.line, False, False, 0)
+        self.line_en = label("", "bro-sub", wrap=True)
+        self.body.pack_start(self.line_en, False, False, 0)
+        row = Gtk.Box(spacing=10)
+        self.hear_btn = play_button("Jonas hören", lambda *_: self.hear())
+        row.pack_start(self.hear_btn, False, False, 0)
+        self.rec_btn = button("Aufnehmen", "bro-play bro-primary", lambda *_: self.on_record())
+        row.pack_start(self.rec_btn, False, False, 0)
+        self.mine_btn = play_button("Meine Aufnahme, dann Jonas", lambda *_: self.compare())
+        row.pack_start(self.mine_btn, False, False, 0)
+        self.body.pack_start(row, False, False, 6)
+        self.status = label("", "bro-sub", wrap=True)
+        self.body.pack_start(self.status, False, False, 0)
+        self.rate_row = Gtk.Box(spacing=10)
+        self.rate_row.pack_start(label("Wie hat es geklungen?", "bro-h2"), False, False, 0)
+        self.rate_row.pack_start(button("Wie Jonas!", "bro-primary", lambda *_: self.rate(True)),
+                                 False, False, 0)
+        self.rate_row.pack_start(button("Noch nicht, noch mal", handler=lambda *_: self.rate(False)),
+                                 False, False, 0)
+        self.body.pack_start(self.rate_row, False, False, 6)
+        self.other_btn = button("Anderer Satz", handler=lambda *_: self.next_line())
+        self.extra_foot.pack_start(self.other_btn, False, False, 0)
+        self.skip_btn = button("Überspringen (keine Münzen)", handler=lambda *_: self.skip())
+        en_tooltip(self.skip_btn, "Überspringen (keine Münzen)")
+        self.extra_foot.pack_start(self.skip_btn, False, False, 0)
+
+    def load(self, step):
+        self.start(step)
+        self.recorder.cancel()
+        self.index = 0
+        self.show_all()
+        self.check_btn.hide()
+        self.next_btn.hide()
+        self.show_line()
+
+    def item(self):
+        return self.step["items"][self.index]
+
+    def show_line(self):
+        it = self.item()
+        self.line.set_text("„{}“".format(it["text"]))
+        self.line_en.set_text(it.get("en", ""))
+        self.forget_recording()
+        self.mine_btn.set_sensitive(False)
+        self.rate_row.hide()
+        self.rec_btn.set_label("Aufnehmen")
+        self.rec_btn.set_sensitive(HAVE_GST and not self.solved)
+        how = ("Das Spiel hört mit Vosk zu und prüft deine Wörter."
+               if vosk_ready() else
+               "Nimm dich auf, hör dann deine Aufnahme und Jonas an und bewerte dich selbst.")
+        if not HAVE_GST:
+            how = NO_SOUND + "\nDu kannst den Satz trotzdem laut sagen und dich selbst bewerten."
+            self.rate_row.show()
+        self.status.set_text(how)
+        self.other_btn.set_visible(len(self.step["items"]) > 1 and not self.solved)
+
+    def next_line(self):
+        if self.solved:
+            return
+        self.recorder.cancel()
+        self.index = (self.index + 1) % len(self.step["items"])
+        self.show_line()
+
+    def hear(self):
+        self.win.player.play(audio_file(self.item()["audio"]))
+
+    def on_record(self):
+        if self.solved or self.busy:
+            return
+        if self.recorder.recording():
+            self.recorder.stop()
+            self.rec_btn.set_sensitive(False)
+            self.status.set_text("Speichern …")
+            return
+        self.win.player.stop()
+        self.forget_recording()
+        fd, path = tempfile.mkstemp(prefix="brodetective-", suffix=".wav")
+        os.close(fd)
+        if self.recorder.start(path, self.recorded, self.no_mic):
+            self.rec_btn.set_label("Stopp")
+            self.status.set_text("Aufnahme … sag den Satz und klick dann auf Stopp.")
+
+    def forget_recording(self):
+        if self.rec_path and os.path.isfile(self.rec_path):
+            try:
+                os.remove(self.rec_path)
+            except OSError:
+                pass
+        self.rec_path = None
+
+    def no_mic(self, text):
+        self.rec_btn.set_label("Aufnehmen")
+        self.rec_btn.set_sensitive(False)
+        self.status.set_text(text + " Sag den Satz nach Jonas laut und bewerte dich selbst, "
+                             "oder überspring dieses Spiel.")
+        self.rate_row.show_all()
+
+    def recorded(self, path):
+        self.rec_path = path
+        self.rec_btn.set_label("Nochmal aufnehmen")
+        self.rec_btn.set_sensitive(True)
+        self.mine_btn.set_sensitive(True)
+        if wav_level(path) < 0.01:
+            self.status.set_text("Das war still. Ist das Mikrofon an? Versuch es noch mal, "
+                                 "oder hör Jonas zu und bewerte dich selbst.")
+            self.rate_row.show_all()
+            return
+        if vosk_ready():
+            self.busy = True
+            self.rec_btn.set_sensitive(False)
+            self.status.set_text("Ich höre mir deine Aufnahme an …")
+            import threading
+            threading.Thread(target=self._asr, args=(path, self.item()), daemon=True).start()
+        else:
+            self.status.set_text("Spiel jetzt deine Aufnahme und Jonas ab. Klingst du wie er?")
+            self.rate_row.show_all()
+
+    def _asr(self, path, item):
+        try:
+            heard = transcribe(path)
+        except Exception as err:   # a broken model must never crash the game
+            heard = None
+            msg = str(err)
+        GLib.idle_add(self._asr_done, heard, item, None if heard is not None else msg)
+
+    def _asr_done(self, heard, item, error):
+        self.busy = False
+        self.rec_btn.set_sensitive(not self.solved)
+        if error is not None:
+            self.status.set_text("Die Spracherkennung hat nicht geklappt. Bewerte dich bitte selbst.")
+            self.rate_row.show_all()
+            return False
+        score = speech_score(heard, item["text"], item.get("alias"))
+        if score >= SPEAK_PASS:
+            self.status.set_text("Ich habe gehört: „{}“".format(heard))
+            self.win_game("Wunderbar! Du hast es wie Jonas gesagt.")
+        else:
+            self.mistakes = True
+            self.win.sfx.play("wrong")
+            self.status.set_text("Ich habe gehört: „{}“. Versuch es noch mal und hör zuerst "
+                                 "Jonas zu.".format(heard or "…"))
+            self.rate_row.show_all()   # the checker can be wrong: you may rate yourself
+        return False
+
+    def compare(self):
+        if self.rec_path:
+            self.win.player.play([self.rec_path, audio_file(self.item()["audio"])])
+
+    def rate(self, good):
+        if self.solved:
+            return
+        if good:
+            self.win_game("Gut gemacht! Laut sprechen hilft beim Merken.")
+        else:
+            self.mistakes = True
+            self.win.sfx.play("wrong")
+            self.status.set_text("Hör Jonas noch einmal zu und nimm dich dann noch mal auf.")
+
+    def win_game(self, text):
+        set_result(self.result, text, True)
+        self.win.sfx.play("win", coins=sum(self.payout()))
+        self.done()
+        self.rec_btn.set_sensitive(False)
+        self.rate_row.hide()
+        self.other_btn.hide()
+        self.skip_btn.hide()
+
+    def skip(self):
+        if self.solved:
+            return
+        self.recorder.cancel()
+        set_result(self.result, "Übersprungen. Spiel es später noch mal, dann gibt es Münzen.",
+                   True)
+        self.done()
+        self.rate_row.hide()
+        self.other_btn.hide()
+        self.skip_btn.hide()
+
+    def check(self):
+        pass
+
+
+def article_colour(art):
+    return ARTICLE_COLOURS.get(THEME_CSS["name"], ARTICLE_COLOURS["default"]).get(art, "")
+
+
+def accent_colour():
+    return THEMES.get(THEME_CSS["name"], THEMES[DEFAULT_THEME])[4]
+
+
+def word_markup(word_de, base=True):
+    """'die Hantel' with the article in its colour (der green, die pink, das light blue)."""
+    esc = GLib.markup_escape_text
+    text = word_base(word_de) if base else word_de
+    art = word_article(word_de)
+    if not art:
+        return esc(text)
+    return '<span foreground="{}" weight="bold">{}</span> {}'.format(
+        article_colour(art), art, esc(text[len(art) + 1:]))
+
+
+class WordBookPage(Gtk.Box):
+    """1.7 Wörterbuch: every word met so far, one entry per base form with
+    article (in colour), plural, English (Slovak only when switched on) and
+    the story line where it was met. Two tabs: Wörterbuch (the entries) and
+    Wörter üben (type the word for its meaning, with coins).
+    Spelling help is offline only: local hunspell when installed."""
+
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        self.win = win
+        self.set_border_width(16)
+        self.current = None
+        self.rows = {}
+        head = Gtk.Box(spacing=12)
+        self.pack_start(head, False, False, 0)
+        head.pack_start(en_tooltip(label("Wörterbuch", "bro-h1"), "Wörterbuch"), False, False, 0)
+        self.tabs = Gtk.Stack()
+        self.tabs.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        switcher = Gtk.StackSwitcher()
+        switcher.set_stack(self.tabs)
+        switcher.set_valign(Gtk.Align.CENTER)
+        head.pack_end(switcher, False, False, 0)
+        line = Gtk.Box()                       # thin purple line under the title
+        line.get_style_context().add_class("bro-accent-line")
+        self.pack_start(line, False, False, 0)
+        self.sub = label("", "bro-sub", wrap=True)
+        self.pack_start(self.sub, False, False, 0)
+        self.pack_start(self.tabs, True, True, 0)
+        self.tabs.add_titled(self._book_tab(win), "buch", "Wörterbuch")
+        self.tabs.add_titled(self._quiz_tab(win), "ueben", "Wörter üben")
+        self.tabs.connect("notify::visible-child-name", lambda *_: self.on_tab())
+        back = button("Zurück", handler=lambda *_: win.show_main())
+        back.set_halign(Gtk.Align.START)
+        self.pack_end(back, False, False, 0)
+
+    # ---------------------------------------------------------- the book
+    def _book_tab(self, win):
+        body = Gtk.Box(spacing=16)
+        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        left.set_size_request(340, -1)
+        body.pack_start(left, False, False, 0)
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        self.listbox = Gtk.ListBox()
+        self.listbox.set_selection_mode(Gtk.SelectionMode.SINGLE)
+        self.listbox.connect("row-selected", self.on_row)
+        scroll.add(self.listbox)
+        left.pack_start(scroll, True, True, 0)
+
+        outer, d = card_box(8, 16)
+        outer.set_valign(Gtk.Align.START)
+        cscroll = Gtk.ScrolledWindow()
+        cscroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        cscroll.add(outer)
+        body.pack_start(cscroll, True, True, 0)
+        self.word = label("", "bro-big", wrap=True)
+        d.pack_start(self.word, False, False, 0)
+        self.grammar = label("", "bro-sub", wrap=True)          # Plural: die Hanteln
+        d.pack_start(self.grammar, False, False, 0)
+        self.meaning = label("", "bro-h2", wrap=True)
+        d.pack_start(self.meaning, False, False, 0)
+        self.slovak = label("", "bro-sub", wrap=True)
+        d.pack_start(self.slovak, False, False, 0)
+        self.source = label("", "bro-label", wrap=True)          # AUS: <story>
+        d.pack_start(self.source, False, False, 4)
+        self.line = label("", "bro-line", wrap=True)              # the story line, word marked
+        d.pack_start(self.line, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        row.pack_start(button("Wörter üben", "bro-primary", lambda *_: self.practise_current()),
+                       False, False, 0)
+        d.pack_start(row, False, False, 6)
+        return body
+
+    def word_story(self, de):
+        """(story title, story line) where the word was met."""
+        w = self.win.progress.words.get(de, {})
+        story = next((s for s in self.win.stories if s["id"] == w.get("ep")), None)
+        if story is None:
+            return "", ""
+        ep = story["ep"]
+        steps = ep["steps"] + ([ep["bonus"]] if ep.get("bonus") else [])
+        # the scene that lists the word first, then the rest of the story
+        own = [s.get("de", "") for s in steps if any(x[0] == de for x in s.get("words", []))]
+        return ep["title_de"], story_line(own + self.win.story_texts(story["id"]), de)
+
+    def refresh(self, select=None):
+        p = self.win.progress
+        clear(self.listbox)
+        shown = sorted(p.active_words() + p.learned_words(),
+                       key=lambda x: fold(re.sub(r"^(der|die|das|sich) ", "", x)))
+        self.sub.set_text("{} {}. Jedes wichtige Wort aus den Geschichten landet hier. "
+                          "Übe die Wörter im Tab „Wörter üben“.".format(
+                              len(shown), "Wort" if len(shown) == 1 else "Wörter"))
+        self.rows = {}
+        for de in shown:
+            row = Gtk.ListBoxRow()
+            box = Gtk.Box(spacing=8)
+            box.set_border_width(6)
+            name = label("", "bro-h2", wrap=True)
+            name.set_markup(word_markup(de))
+            box.pack_start(name, True, True, 0)
+            box.pack_end(label(w["en"], "bro-sub"), False, False, 0)
+            row.add(box)
+            row.de = de
+            self.listbox.add(row)
+            self.rows[de] = row
+        self.listbox.show_all()
+        target = select if select in self.rows else (shown[0] if shown else None)
+        if target:
+            self.listbox.select_row(self.rows[target])
+            self.current = target
+            self.show_word(target)
+        else:
+            self.current = None
+            self.show_word(None)
+        self.quiz_reset()
+
+    def on_row(self, _lb, row):
+        if row is not None and row.de != self.current:
+            self.current = row.de
+            self.show_word(row.de)
+
+    def select(self, de):
+        if de in self.rows:
+            self.listbox.select_row(self.rows[de])
+            self.current = de
+            self.show_word(de)
+
+    def show_word(self, de):
+        p = self.win.progress
+        if de is None or de not in p.words:
+            self.word.set_text("Noch keine Wörter")
+            self.meaning.set_text("Lies eine Geschichte. Die wichtigen Wörter landen hier.")
+            for x in (self.grammar, self.slovak, self.source, self.line):
+                x.set_text("")
+            return
+        w = p.words[de]
+        self.word.set_markup(word_markup(de))
+        self.word.set_tooltip_text(de if word_base(de) != de else None)
+        plural = word_plural(de)
+        self.grammar.set_text("Plural: " + plural if plural else "")
+        self.meaning.set_text("Englisch: " + w["en"])
+        self.slovak.set_text("Slowakisch: " + w["sk"] if w["sk"] and self.win.slovak_on() else "")
+        title, line = self.word_story(de)
+        self.source.set_text("AUS „{}“".format(title).upper() if title else "")
+        art = word_article(de)
+        self.line.set_markup(highlight_line(line, de, article_colour(art) or accent_colour())
+                             if line else "")
+
+    def practise_current(self):
+        """Jump to Wörter üben with the word shown in the Wörterbuch."""
+        if self.current in self.win.progress.words:
+            if self.current in self.q_queue:
+                self.q_queue.remove(self.current)
+            self.q_word = self.current
+            self.q_solved = self.q_revealed = False
+            self._quiz_show()
+        self.tabs.set_visible_child_name("ueben")
+
+    # ------------------------------------------------------ Wörter üben
+    def _quiz_tab(self, win):
+        self.q_word = None
+        self.q_queue = []
+        self.q_solved = False
+        self.q_revealed = False
+        self.q_right = 0
+        outer, d = card_box(10, 20)
+        outer.set_valign(Gtk.Align.START)
+        d.pack_start(label("WELCHES WORT IST DAS?", "bro-label"), False, False, 0)
+        self.q_meaning = label("", "bro-big", wrap=True)
+        d.pack_start(self.q_meaning, False, False, 0)
+        self.q_slovak = label("", "bro-sub", wrap=True)
+        d.pack_start(self.q_slovak, False, False, 0)
+        self.q_line = label("", "bro-line", wrap=True)
+        d.pack_start(self.q_line, False, False, 4)
+        self.q_tip = label("", "bro-hint", wrap=True)
+        d.pack_start(self.q_tip, False, False, 0)
+        self.q_entry = Gtk.Entry()
+        self.q_entry.get_style_context().add_class("bro-write")
+        self.q_entry.set_placeholder_text("Schreib das Wort …")
+        self.q_entry.connect("activate", lambda *_: self.quiz_enter())
+        self.q_entry.connect("changed", lambda *_: self._quiz_unmark())
+        set_a11y(self.q_entry, "Dein Wort")
+        d.pack_start(self.q_entry, False, False, 0)
+        self.q_umlauts = UmlautBar(win)
+        d.pack_start(self.q_umlauts, False, False, 0)
+        row = Gtk.Box(spacing=8)
+        self.q_check_btn = button("Prüfen", "bro-primary", lambda *_: self.quiz_check())
+        row.pack_start(self.q_check_btn, False, False, 0)
+        self.q_show_btn = button("Lösung zeigen", handler=lambda *_: self.quiz_reveal())
+        row.pack_start(self.q_show_btn, False, False, 0)
+        self.q_next_btn = button("Nächstes Wort", handler=lambda *_: self.quiz_next())
+        row.pack_start(self.q_next_btn, False, False, 0)
+        self.q_gain = label("", "bro-gain")
+        row.pack_start(self.q_gain, True, True, 0)
+        d.pack_start(row, False, False, 0)
+        self.q_result = label("", "bro-prompt", wrap=True)
+        d.pack_start(self.q_result, False, False, 0)
+        self.q_score = label("", "bro-note-grey", wrap=True)
+        d.pack_start(self.q_score, False, False, 0)
+        d.pack_start(label("Nomen schreibst du mit Artikel: der, die oder das. Ein richtiges Wort "
+                           "bringt 1 Münze pro Wort und Tag. Groß- und Kleinschreibung ist egal, "
+                           "und ae, oe, ue und ss zählen als ä, ö, ü und ß.",
+                           "bro-hint", wrap=True), False, False, 0)
+        return outer
+
+    def on_tab(self):
+        if self.tabs.get_visible_child_name() == "ueben" and self.q_word is None:
+            self.quiz_next()
+
+    def quiz_pool(self):
+        """Words still being learned first; when all are learned, every word met."""
+        p = self.win.progress
+        return p.active_words() or p.learned_words()
+
+    def quiz_reset(self):
+        self.q_queue = []
+        if self.q_word is not None and self.q_word not in self.win.progress.words:
+            self.q_word = None
+        if self.tabs.get_visible_child_name() == "ueben" and self.q_word is None:
+            self.quiz_next()
+
+    def quiz_next(self):
+        pool = self.quiz_pool()
+        if not pool:
+            self.q_word = None
+            self.q_meaning.set_text("Noch keine Wörter")
+            for x in (self.q_slovak, self.q_line, self.q_tip, self.q_result, self.q_gain):
+                x.set_text("")
+            for x in (self.q_entry, self.q_check_btn, self.q_show_btn, self.q_next_btn):
+                x.set_sensitive(False)
+            return
+        if not self.q_queue:
+            self.q_queue = [w for w in pool if w != self.q_word] or list(pool)
+            random.shuffle(self.q_queue)
+        self.q_word = self.q_queue.pop()
+        self.q_solved = self.q_revealed = False
+        self._quiz_show()
+
+    def _quiz_show(self):
+        de = self.q_word
+        p = self.win.progress
+        if de is None or de not in p.words:
+            return
+        w = p.words[de]
+        self.q_meaning.set_text(w["en"])
+        self.q_slovak.set_text("Slowakisch: " + w["sk"] if w["sk"] and self.win.slovak_on() else "")
+        _title, line = self.word_story(de)
+        self.q_line.set_markup(highlight_line(line, de, accent_colour(), blank=True) if line else "")
+        self.q_tip.set_text("Ein Nomen: schreib es mit Artikel (der, die oder das)."
+                            if word_article(de) else "")
+        self.q_entry.set_text("")
+        for x in (self.q_entry, self.q_check_btn, self.q_show_btn, self.q_next_btn):
+            x.set_sensitive(True)
+        self.q_result.get_style_context().remove_class("bro-good")
+        self.q_result.get_style_context().remove_class("bro-bad-t")
+        self.q_result.set_text("")
+        self.q_gain.set_text("")
+        self._quiz_unmark()
+        self.q_score.set_text("Heute richtig: {}".format(self.q_right) if self.q_right else "")
+
+    def refresh_quiz_text(self):
+        if self.q_word is not None:
+            w = self.win.progress.words.get(self.q_word)
+            if w:
+                self.q_slovak.set_text("Slowakisch: " + w["sk"]
+                                       if w["sk"] and self.win.slovak_on() else "")
+
+    def _quiz_unmark(self):
+        ctx = self.q_entry.get_style_context()
+        ctx.remove_class("bro-ok")
+        ctx.remove_class("bro-bad")
+
+    def quiz_enter(self):
+        if self.q_solved or self.q_revealed:
+            self.quiz_next()
+        else:
+            self.quiz_check()
+
+    def quiz_check(self):
+        de = self.q_word
+        if de is None or self.q_solved:
+            return False
+        typed = self.q_entry.get_text()
+        if not typed.strip():
+            return False
+        res = check_quiz(typed, de)
+        ctx = self.q_entry.get_style_context()
+        if res == "ok":
+            ctx.add_class("bro-ok")
+            p = self.win.progress
+            got = extra = 0
+            if not self.q_revealed:
+                got = p.quiz_reward(de)
+                if typed_real_umlauts(typed, quiz_answer(de)):
+                    extra = p.umlaut_bonus()
+                    if extra:
+                        self.q_umlauts.show_toast(UMLAUT_TOAST, 3000)
+                self.q_right += 1
+            self.win.update_coins()
+            self.win.sfx.play("right", coins=got + extra)
+            self.q_solved = True
+            self.q_result.set_markup("")
+            set_result(self.q_result, "Richtig! " + quiz_answer(de), True)
+            self.q_gain.set_text(gain_text(got, 0, extra) if (got or extra) else "")
+            _title, line = self.word_story(de)
+            if line:
+                art = word_article(de)
+                self.q_line.set_markup(highlight_line(line, de, article_colour(art) or accent_colour()))
+            self.q_check_btn.set_sensitive(False)
+            self.q_show_btn.set_sensitive(False)
+            self.q_score.set_text("Heute richtig: {}".format(self.q_right))
+            return True
+        ctx.add_class("bro-bad")
+        self.win.sfx.play("wrong")
+        if res == "article":
+            set_result(self.q_result, "Fast! Das Wort stimmt, aber der Artikel nicht.", False)
+        else:
+            hint = quiz_spelling_hint(typed, self.win.speller)
+            set_result(self.q_result, "Noch nicht richtig. " + hint if hint else
+                       "Noch nicht richtig. Versuch es noch einmal.", False)
+        return False
+
+    def quiz_reveal(self):
+        de = self.q_word
+        if de is None:
+            return
+        self.q_revealed = True
+        self.q_result.get_style_context().remove_class("bro-good")
+        self.q_result.get_style_context().remove_class("bro-bad-t")
+        self.q_result.set_markup("Lösung: <b>{}</b>  (heute ohne Münze)".format(word_markup(de)))
+        _title, line = self.word_story(de)
+        if line:
+            art = word_article(de)
+            self.q_line.set_markup(highlight_line(line, de, article_colour(art) or accent_colour()))
+        self.q_show_btn.set_sensitive(False)
+
+
+class FinishPage(Gtk.Box):
+    def __init__(self, win):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        self.win = win
+        self.story = None
+        self.set_border_width(24)
+        self.set_halign(Gtk.Align.CENTER)
+        self.set_valign(Gtk.Align.CENTER)
+        self.pack_start(label("Fall gelöst!", "bro-h1", xalign=0.5), False, False, 0)
+        self.sub = label("", "bro-sub", wrap=True, xalign=0.5)
+        self.pack_start(self.sub, False, False, 0)
+        self.coins = label("", "bro-sub", xalign=0.5)
+        self.pack_start(self.coins, False, False, 0)
+        self.gain = label("", "bro-gain", xalign=0.5)
+        self.pack_start(self.gain, False, False, 0)
+        self.bonus_btn = button("Bonusseite", "bro-primary", lambda *_: self.on_bonus())
+        self.pack_start(self.bonus_btn, False, False, 0)
+        self.bonus_msg = label("", "bro-sub", xalign=0.5)
+        self.pack_start(self.bonus_msg, False, False, 0)
+        self.pack_start(button("Mein Zuhause", handler=lambda *_: win.show_home()), False, False, 0)
+        self.pack_start(button("Zurück zu den Geschichten", handler=lambda *_: win.show_main()),
+                        False, False, 0)
+
+    def show_for(self, story, got):
+        p, ep = self.win.progress, story["ep"]
+        self.story = story
+        self.sub.set_text(ep.get("finish_en", ""))
+        self.coins.set_text("Du hast {}.".format(coins_text(p.coins)))
+        self.gain.set_text("+{} fürs Lösen".format(coins_text(got)) if got else "")
+        self.bonus_msg.set_text("")
+        bonus = ep.get("bonus")
+        self.show_all()
+        if not bonus:
+            self.bonus_btn.hide()
+            return
+        price = bonus.get("price", BONUS_PAGE_PRICE)
+        if p.has_bonus(story["id"]):
+            self.bonus_btn.set_label("Bonusseite lesen")
+            self.bonus_btn.set_sensitive(True)
+        else:
+            self.bonus_btn.set_label("Bonusseite freischalten ({})".format(coins_text(price)))
+            self.bonus_btn.set_sensitive(p.coins >= price)
+            self.bonus_msg.set_text("Eine Seite mehr von der Geschichte. Ihr Bild hängt dann "
+                                    "in Mein Zuhause.")
+
+    def on_bonus(self):
+        if self.story:
+            self.win.open_bonus(self.story)
+
+
+# --------------------------------------------------------------- window ---
+class AppWindow(Gtk.ApplicationWindow):
+    def __init__(self, progress=None, stories=None, check_in=True):
+        super().__init__(title=APP_NAME)
+        self.progress = progress or Progress()
+        self.stories = stories or load_stories()
+        self.story = None
+        self.ep, self.ep_id, self.steps = None, None, []
+        self.set_default_size(1100, 760)
+        self.set_icon_name(SLUG)
+        icon = find_data_file(SLUG + ".svg")
+        if icon:
+            try:
+                self.set_icon_from_file(icon)
+            except GLib.Error:
+                pass
+        # key words of scenes already read (e.g. right after the 1.0 migration)
+        for s in self.stories:
+            for step in s["ep"]["steps"]:
+                if step["type"] == "scene" and \
+                        "{}:{}".format(s["id"], step["id"]) in self.progress.seen:
+                    self.progress.add_words_of(s["id"], step)
+        self.streak_gain = self.progress.check_in() if check_in else 0
+        apply_theme(self.progress.settings["theme"])
+        # for the Wörter üben spelling hint: local hunspell if installed (offline only)
+        self.speller = default_speller()
+
+        # One header on every screen: Geschichten on the left, the title (and
+        # where you are) in the middle, coins and the other places on the right.
+        header = Gtk.HeaderBar()
+        header.set_show_close_button(True)
+        header.set_title(APP_NAME)
+        self.header = header
+        self.set_titlebar(header)
+        self.home_btn = button("Geschichten", handler=lambda *_: self.show_main())
+        header.pack_start(self.home_btn)
+        self.settings_btn = Gtk.Button()
+        gear = Gtk.Image.new_from_icon_name("preferences-system-symbolic", Gtk.IconSize.BUTTON)
+        self.settings_btn.set_image(gear)
+        self.settings_btn.set_always_show_image(True)
+        self.settings_btn.set_tooltip_text("Einstellungen")
+        self.settings_btn.connect("clicked", lambda *_: self.show_settings())
+        set_a11y(self.settings_btn, "Einstellungen")
+        header.pack_end(self.settings_btn)
+        header.pack_end(button("Info", handler=lambda *_: self.show_about()))
+        header.pack_end(button("Mein Zuhause", handler=lambda *_: self.show_home()))
+        header.pack_end(en_tooltip(button("Wörterbuch", handler=lambda *_: self.show_wordbook()),
+                                   "Wörterbuch"))
+        self.badge = CoinBadge()
+        header.pack_end(self.badge)
+
+        self.stack = Gtk.Stack()
+        self.stack.set_transition_type(Gtk.StackTransitionType.CROSSFADE)
+        # only the page on screen sets the window size (big pictures fit() to it)
+        self.stack.set_homogeneous(False)
+        self.add(self.stack)
+        self.main = MainPage(self)
+        self.scene = ScenePage(self)
+        self.order = OrderPage(self)
+        self.gap = GapPage(self)
+        self.puzzle = PuzzlePage(self)
+        self.scramble = ScramblePage(self)
+        self.player = Player()
+        self.sfx = Sfx(self)   # 1.7
+        self.listen = ListenPage(self)
+        self.dictation = DictationPage(self)
+        self.speak = SpeakPage(self)
+        self.wordbook = WordBookPage(self)
+        self.home = HomePage(self)
+        self.gallery = GalleryPage(self)
+        self.map_page = MapPage(self)
+        self.ladder = LadderPage(self)
+        self.finish_page = FinishPage(self)
+        self.pages = {"main": self.main, "scene": self.scene, "order": self.order,
+                      "gap": self.gap, "puzzle": self.puzzle, "scramble": self.scramble,
+                      "listen": self.listen, "dictation": self.dictation, "speak": self.speak,
+                      "wordbook": self.wordbook, "home": self.home, "gallery": self.gallery,
+                      "ladder": self.ladder, "finish": self.finish_page, "map": self.map_page}
+        for name, page in self.pages.items():
+            self.stack.add_named(page, name)
+        self.last_entry = None
+        self._fit_size = None
+        self.connect("set-focus", self.on_set_focus)
+        self.connect("key-press-event", self.on_key)
+        self.stack.connect("size-allocate", self.on_stack_size)
+        self.update_coins()
+        self.show_main()
+
+    def story_texts(self, ep_id):
+        """The German of one story (its scenes and bonus page), for the copy check."""
+        story = next((s for s in self.stories if s["id"] == ep_id), None)
+        if story is None:
+            return []
+        ep = story["ep"]
+        return [s["de"] for s in ep["steps"] + ([ep["bonus"]] if ep.get("bonus") else [])
+                if s.get("type") == "scene"]
+
+    # big pictures follow the window size
+    def on_stack_size(self, _w, alloc):
+        size = (alloc.width, alloc.height)
+        if size != self._fit_size:
+            self._fit_size = size
+            GLib.idle_add(self.refit)
+
+    def refit(self):
+        if self._fit_size:
+            w, h = self._fit_size
+            for page in (self.scene, self.home, self.gallery, self.map_page):
+                page.fit(w, h)
+        return False
+
+    # umlaut buttons
+    def on_set_focus(self, _w, widget):
+        if isinstance(widget, Gtk.Entry):
+            self.last_entry = widget
+
+    def insert_umlaut(self, ch):
+        """Copy ch to the clipboard and type it into the entry that has (or last had)
+        the cursor, if that entry is on screen. Returns True when it was typed."""
+        clip = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        clip.set_text(ch, -1)
+        clip.store()
+        entry = self.get_focus()
+        if not isinstance(entry, Gtk.Entry):
+            entry = self.last_entry
+        if entry is None or not entry.get_mapped() or not entry.get_sensitive() \
+                or not entry.get_editable():
+            return False
+        start, end = entry.get_selection_bounds() or (None, None)
+        if start is not None:
+            entry.delete_text(start, end)
+            pos = start
+        else:
+            pos = entry.get_position()
+        pos = entry.insert_text(ch, pos)
+        entry.grab_focus_without_selecting()
+        entry.set_position(pos)
+        return True
+
+    # navigation
+    def update_coins(self):
+        self.badge.set_coins(self.progress.coins)
+
+    SUBTITLES = {"main": "Geschichten", "wordbook": "Wörterbuch", "home": "Mein Zuhause",
+                 "gallery": "Bonusbilder", "ladder": "Mein Zuhause", "finish": "Fall gelöst!",
+                 "map": "Stadtplan"}
+
+    def _show(self, name):
+        self.player.stop()
+        self.stack.set_visible_child_name(name)
+        sub = self.SUBTITLES.get(name) or (self.ep["title_de"] if self.ep else "")
+        self.header.set_subtitle(sub)
+
+    def show_main(self):
+        self.show_all()
+        self.main.refresh()
+        self._show("main")
+        if self.streak_gain:
+            self.main.streak.set_text(self.main.streak.get_text() +
+                                      ":  +{} heute".format(coins_text(self.streak_gain)))
+
+    def show_home(self):
+        self.home.msg.set_text("")
+        self.home.refresh()
+        self._show("home")
+        self.refit()
+
+    show_shop = show_home     # 1.4 name: the shop is "Einrichten" inside the home now
+
+    def show_gallery(self, ep_id):
+        if not self.gallery.show(ep_id):
+            return False
+        self._show("gallery")
+        self.refit()
+        return True
+
+    def show_map(self, ep_id):
+        if not self.map_page.show(ep_id):
+            return False
+        self._show("map")
+        self.refit()
+        return True
+
+    def show_wordbook(self):
+        self.wordbook.refresh(self.wordbook.current)
+        self._show("wordbook")
+
+    def show_ladder(self):
+        self.ladder.refresh()
+        self._show("ladder")
+
+    def story_by_id(self, ep_id):
+        return next(s for s in self.stories if s["id"] == ep_id)
+
+    def _use(self, story):
+        self.story = story
+        self.ep, self.ep_id, self.steps = story["ep"], story["id"], story["ep"]["steps"]
+
+    def open_story(self, story):
+        if isinstance(story, str):
+            story = self.story_by_id(story)
+        if not self.progress.is_unlocked(story["id"]):
+            return False
+        self._use(story)
+        self.go_step(self.progress.story(self.ep_id)["pos"])
+        return True
+
+    def open_bonus(self, story):
+        if isinstance(story, str):
+            story = self.story_by_id(story)
+        bonus = story["ep"].get("bonus")
+        if not bonus or not self.progress.story(story["id"])["finished"]:
+            return False
+        price = bonus.get("price", BONUS_PAGE_PRICE)
+        if not self.progress.buy_bonus(story["id"], price):
+            self.finish_page.bonus_msg.set_text("Noch nicht genug Münzen.")
+            return False
+        self.update_coins()
+        self._use(story)
+        self.progress.add_words_of(story["id"], bonus)
+        self.scene.show_step(bonus, 0, 1, bonus=True)
+        self._show("scene")
+        return True
+
+    def pos(self):
+        return self.progress.story(self.ep_id)["pos"] if self.ep_id else 0
+
+    def go_step(self, pos):
+        n = len(self.steps)
+        if pos >= n:
+            got = self.progress.finish_story(self.ep_id)
+            self.update_coins()
+            self.sfx.play("win", coins=got)
+            self.finish_page.show_for(self.story, got)
+            self._show("finish")
+            return
+        pos = max(0, pos)
+        self.progress.goto(self.ep_id, pos)
+        step = self.steps[pos]
+        kind = step["type"]
+        if kind == "scene":
+            self.scene.show_step(step, pos, n)
+            self.progress.add_words_of(self.ep_id, step)
+            got = self.progress.scene_payout(self.ep_id, step)
+            if got:
+                self.scene.gain.set_text(gain_text(got))
+                self.sfx.play("coin")
+            self.update_coins()
+        else:
+            self.pages[kind].load(step)
+        self._show(kind)
+
+    def on_key(self, _w, event):
+        if self.stack.get_visible_child_name() != "scene":
+            return False
+        if isinstance(self.get_focus(), Gtk.Entry):
+            return False
+        key = event.keyval
+        if key in (Gdk.KEY_space, Gdk.KEY_f, Gdk.KEY_F) or (
+                key in (Gdk.KEY_Return, Gdk.KEY_KP_Enter)
+                and not isinstance(self.get_focus(), Gtk.Button)):
+            self.scene.flip()
+            return True
+        if self.scene.bonus_mode:
+            return False
+        if key == Gdk.KEY_Right and self.scene.next_btn.get_sensitive():
+            self.go_step(self.pos() + 1)
+            return True
+        if key == Gdk.KEY_Left and self.scene.prev_btn.get_sensitive():
+            self.go_step(self.pos() - 1)
+            return True
+        return False
+
+    def about_dialog(self):
+        """1.6: our own German About window (the system one showed Slovak labels)."""
+        dlg = Gtk.Dialog(title=ABOUT_TITLE, transient_for=self, modal=True)
+        dlg.set_resizable(False)
+        box = dlg.get_content_area()
+        box.set_spacing(6)
+        box.set_border_width(24)
+        logo = find_data_file("tux-bros.jpg")
+        if logo:
+            try:
+                pix = GdkPixbuf.Pixbuf.new_from_file_at_size(logo, 96, 96)
+                img = Gtk.Image.new_from_pixbuf(rounded_pixbuf(pix, 14))
+                img.set_halign(Gtk.Align.CENTER)
+                box.pack_start(img, False, False, 4)
+            except GLib.Error:
+                pass
+        box.pack_start(label(APP_NAME, "bro-h1", xalign=0.5), False, False, 0)
+        box.pack_start(label("Version " + VERSION, "bro-sub", xalign=0.5), False, False, 0)
+        box.pack_start(label(ABOUT_MADE_BY, xalign=0.5), False, False, 8)
+        box.pack_start(label(ABOUT_LICENSE, "bro-sub", xalign=0.5, wrap=True), False, False, 0)
+        box.pack_start(label(ABOUT_VOICES, "bro-sub", xalign=0.5, wrap=True), False, False, 0)
+        link = Gtk.LinkButton.new_with_label(WEBSITE, "Projektseite")
+        link.set_halign(Gtk.Align.CENTER)
+        box.pack_start(link, False, False, 4)
+        box.set_size_request(380, -1)       # 1.7: a proper size, not just the button
+        close = dlg.add_button("Schließen", Gtk.ResponseType.CLOSE)
+        close.get_style_context().add_class("bro-primary")
+        dlg.set_default_response(Gtk.ResponseType.CLOSE)
+        set_a11y(dlg, ABOUT_TITLE)
+        return dlg
+
+    def show_about(self):
+        dlg = self.about_dialog()
+        dlg.show_all()      # 1.7 fix: without this only the Schließen button was shown
+        dlg.run()
+        dlg.destroy()
+
+    # 1.6: Einstellungen (Slovak help on/off, theme), saved in the profile
+    def slovak_on(self):
+        return bool(self.progress.settings.get("slovak", True))
+
+    def set_setting(self, key, value):
+        self.progress.settings[key] = value
+        self.progress.save()
+        if key == "theme":
+            apply_theme(value)
+        if key == "slovak":
+            self.refresh_slovak()
+
+    def set_sounds(self, on):
+        self.set_setting("sounds", bool(on))
+        if not on:
+            self.sfx.player.stop()
+
+    def refresh_slovak(self):
+        """Show or hide the Slovak meanings on the open story card and in the word book."""
+        step = getattr(self.scene, "step", None)
+        if step is not None and step.get("type") == "scene":
+            bonus = self.scene.bonus_mode
+            side = self.scene.stack.get_visible_child_name()
+            index, total = getattr(self.scene, "step_pos", (0, 1))
+            self.scene.show_step(step, index, total, bonus=bonus)
+            self.scene.stack.set_visible_child_name(side)
+            self.scene.flip_btn.set_label("Wieder auf Deutsch" if side == "en" else "Umdrehen")
+        self.wordbook.show_word(self.wordbook.current)
+        self.wordbook.refresh_quiz_text()
+
+    def settings_dialog(self):
+        dlg = Gtk.Dialog(title="Einstellungen", transient_for=self, modal=True)
+        dlg.set_resizable(False)
+        box = dlg.get_content_area()
+        box.set_spacing(10)
+        box.set_border_width(20)
+        box.set_size_request(380, -1)
+        row = Gtk.Box(spacing=12)
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        texts.pack_start(label("Slowakisch", "bro-h2"), False, False, 0)
+        texts.pack_start(label("Slowakische Bedeutung bei den wichtigen Wörtern zeigen.",
+                               "bro-sub", wrap=True), False, False, 0)
+        row.pack_start(texts, True, True, 0)
+        self.slovak_switch = Gtk.Switch()
+        self.slovak_switch.set_active(self.slovak_on())
+        self.slovak_switch.set_valign(Gtk.Align.CENTER)
+        self.slovak_switch.connect("notify::active", lambda sw, _p: self.set_setting(
+            "slovak", sw.get_active()))
+        set_a11y(self.slovak_switch, "Slowakisch")
+        row.pack_end(self.slovak_switch, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        # 1.7: Töne (sound effects)
+        row = Gtk.Box(spacing=12)
+        texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+        texts.pack_start(label("Töne", "bro-h2"), False, False, 0)
+        texts.pack_start(label("Kleine 8-Bit-Töne bei richtigen und falschen Antworten, "
+                               "Münzen und gelösten Fällen.", "bro-sub", wrap=True), False, False, 0)
+        row.pack_start(texts, True, True, 0)
+        self.sounds_switch = Gtk.Switch()
+        self.sounds_switch.set_active(bool(self.progress.settings.get("sounds", True)))
+        self.sounds_switch.set_valign(Gtk.Align.CENTER)
+        self.sounds_switch.connect("notify::active", lambda sw, _p: self.set_sounds(
+            sw.get_active()))
+        set_a11y(self.sounds_switch, "Töne")
+        row.pack_end(self.sounds_switch, False, False, 0)
+        box.pack_start(row, False, False, 0)
+        box.pack_start(Gtk.Separator(), False, False, 4)
+        box.pack_start(label("Design", "bro-h2"), False, False, 0)
+        themes = Gtk.Box(spacing=8)
+        self.theme_buttons = {}
+        group = None
+        for name in THEMES:
+            rb = Gtk.RadioButton.new_with_label_from_widget(group, THEME_LABELS[name])
+            group = group or rb
+            rb.get_style_context().add_class("bro-theme")
+            rb.set_mode(False)                    # looks like a toggle button
+            rb.set_active(self.progress.settings["theme"] == name)
+            rb.connect("toggled", lambda b, n=name: b.get_active() and self.set_setting("theme", n))
+            themes.pack_start(rb, True, True, 0)
+            self.theme_buttons[name] = rb
+        box.pack_start(themes, False, False, 0)
+        dlg.add_button("Schließen", Gtk.ResponseType.CLOSE)
+        set_a11y(dlg, "Einstellungen")
+        return dlg
+
+    def show_settings(self):
+        dlg = self.settings_dialog()
+        dlg.show_all()
+        dlg.run()
+        dlg.destroy()
+
+
+# ------------------------------------------------------------ test shots ---
+def grab_window(win, path, area=None):
+    while Gtk.events_pending():
+        Gtk.main_iteration()
+    gdk_win = win.get_window()
+    if gdk_win is None:
+        raise RuntimeError("window is not realized")
+    x, y, w, h = area or (0, 0, gdk_win.get_width(), gdk_win.get_height())
+    pix = Gdk.pixbuf_get_from_window(gdk_win, x, y, w, h)
+    if pix is None:
+        raise RuntimeError("could not capture the window")
+    pix.savev(path, "png", [], [])
+
+
+def settle(ms=500):
+    end = GLib.get_monotonic_time() + ms * 1000
+    while GLib.get_monotonic_time() < end:
+        while Gtk.events_pending():
+            Gtk.main_iteration()
+        GLib.usleep(10000)
+
+
+def make_screenshots(outdir):
+    """Walk through the game on a throw-away save and take pictures."""
+    os.makedirs(outdir, exist_ok=True)
+    tmp = tempfile.mkdtemp()
+    prog = Progress(os.path.join(tmp, "progress.json"))
+    prog.check_in()
+    win = AppWindow(progress=prog, check_in=False)
+    win.show_all()
+    win.show_main()
+    settle()
+
+    def shot(name, widget=None):
+        settle(450)
+        area = None
+        if widget is not None:
+            alloc = widget.get_allocation()
+            x, y = widget.translate_coordinates(win, 0, 0)
+            area = (x, y, alloc.width, alloc.height)
+        grab_window(win, os.path.join(outdir, name), area)
+        print("SHOT=" + name, flush=True)
+
+    shot("main-fresh.png")
+    shot("locked-tile.png", widget=win.main.tiles[1])
+    win.open_story("ep0")
+    shot("pilot-card-de.png")
+    win.scene.flip()
+    shot("pilot-card-en.png")
+    steps = win.steps
+    win.go_step(next(i for i, s in enumerate(steps) if s["type"] == "order"))
+    win.order.hint_english()
+    shot("pilot-order-game.png")
+    win.go_step(next(i for i, s in enumerate(steps) if s["type"] == "gap"))
+    win.gap.on_hint(0, "letter")
+    win.gap.on_hint(2, "meaning")
+    win.gap.entries[1].set_text("ist")
+    shot("pilot-gap-hints.png")
+    pz = next(i for i, s in enumerate(steps) if s["type"] == "puzzle")
+    win.go_step(pz)
+    win.puzzle.chosen = [0, 1]
+    win.puzzle.refresh()
+    shot("pilot-puzzle.png")
+    win.go_step(next(i for i, s in enumerate(steps) if s["type"] == "scramble"))
+    first = win.scramble.letter_buttons
+    for ch in "Veran":
+        b = next(x for x in first if x.get_sensitive() and x.ch.lower() == ch.lower())
+        win.scramble.on_letter(b)
+    shot("pilot-scramble.png")
+    for s in steps:
+        if s["type"] == "scene":
+            prog.add_words_of("ep0", s)
+            prog.scene_payout("ep0", s)
+        else:
+            prog.game_payout("ep0", s, perfect=True)
+    win.go_step(len(steps))
+    shot("pilot-finished.png")
+    win.show_wordbook()
+    win.wordbook.select("sich abwechseln (wir wechseln uns ab)")
+    win.wordbook.practise_current()
+    win.wordbook.q_entry.set_text("sich abwechseln")
+    win.wordbook.quiz_check()
+    shot("wordbook.png")
+    win.show_main()
+    shot("main-after-pilot.png")
+    prog.earn(140)
+    win.update_coins()
+    win.show_main()
+    shot("main-unlockable.png")
+    win.show_ladder()
+    shot("home-ladder.png")
+    prog.earn(300)
+    win.show_ladder()
+    shot("home-ladder-house.png")
+    for item in ("hat", "lamp", "poster", "plant", "cat"):
+        prog.buy(item)
+    win.update_coins()
+    win.show_shop()
+    shot("shop.png")
+    win.main.tiles[1].on_play()
+    win.show_main()
+    shot("main-unlocked.png")
+    dlg = win.about_dialog()
+    try:  # keep the pointer off the website link so no tooltip covers it
+        pointer = Gdk.Display.get_default().get_default_seat().get_pointer()
+        pointer.warp(Gdk.Screen.get_default(), 0, 0)
+    except (AttributeError, TypeError):
+        pass
+    dlg.show_all()
+    dlg.set_focus(None)
+    settle(1200)
+    grab_window(dlg, os.path.join(outdir, "about.png"))
+    print("SHOT=about.png", flush=True)
+    dlg.destroy()
+    win.destroy()
+
+
+def make_winter_screenshots(outdir):
+    """BroDetective 1.2: the winter story on a throw-away save."""
+    os.makedirs(outdir, exist_ok=True)
+    tmp = tempfile.mkdtemp()
+    prog = Progress(os.path.join(tmp, "progress.json"))
+    prog.check_in()
+    win = AppWindow(progress=prog, check_in=False)
+    win.resize(1400, 900)
+    win.show_all()
+    win.show_main()
+    settle()
+
+    def shot(name, widget=None):
+        settle(450)
+        area = None
+        if widget is not None:
+            alloc = widget.get_allocation()
+            x, y = widget.translate_coordinates(win, 0, 0)
+            area = (x, y, alloc.width, alloc.height)
+        grab_window(win, os.path.join(outdir, name), area)
+        print("SHOT=" + name, flush=True)
+
+    shot("story-list-winter-locked.png")
+    prog.unlock("ep0", 0)
+    prog.earn(150)
+    prog.unlock("ep2", 125)
+    win.update_coins()
+    win.show_main()
+    shot("story-list-winter.png")
+    win.open_story("ep2")
+    steps = win.steps
+    win.go_step(2)
+    win.scene.flip()
+    shot("winter-card-en.png")
+    win.scene.flip()
+    win.go_step(0)
+    shot("winter-card-de.png")
+    win.go_step(next(i for i, s in enumerate(steps) if s["type"] == "order"))
+    win.order.hint_english()
+    win.order.hint_next()
+    shot("winter-order-game.png")
+    win.go_step(next(i for i, s in enumerate(steps) if s["type"] == "gap"))
+    win.gap.on_hint(4, "letter")
+    win.gap.entries[1].set_text("Ausrede")
+    shot("winter-gap-game.png")
+    win.go_step(next(i for i, s in enumerate(steps) if s["type"] == "puzzle"))
+    win.puzzle.chosen = [0, 1]
+    win.puzzle.refresh()
+    shot("winter-puzzle.png")
+    win.go_step(next(i for i, s in enumerate(steps) if s["type"] == "scramble"))
+    shot("winter-scramble.png")
+    for s in steps:
+        if s["type"] == "scene":
+            prog.add_words_of("ep2", s)
+            prog.scene_payout("ep2", s)
+        else:
+            prog.game_payout("ep2", s, perfect=True)
+    prog.earn(40)
+    win.go_step(len(steps))
+    shot("winter-finished.png")
+    win.open_bonus("ep2")
+    shot("winter-bonus-page.png")
+    win.show_main()
+    shot("story-list-after-winter.png")
+    win.destroy()
+
+
+def make_pancake_screenshots(outdir):
+    """BroDetective 1.3: the pancake story on a throw-away save."""
+    os.makedirs(outdir, exist_ok=True)
+    tmp = tempfile.mkdtemp()
+    prog = Progress(os.path.join(tmp, "progress.json"))
+    prog.check_in()
+    win = AppWindow(progress=prog, check_in=False)
+    win.resize(1400, 900)
+    win.show_all()
+    win.show_main()
+    settle()
+
+    def shot(name):
+        settle(450)
+        grab_window(win, os.path.join(outdir, name))
+        print("SHOT=" + name, flush=True)
+
+    prog.unlock("ep0", 0)
+    prog.earn(150)
+    win.update_coins()
+    win.show_main()
+    shot("story-list-pancake-locked.png")
+    prog.unlock("ep3", 125)
+    win.update_coins()
+    win.show_main()
+    shot("story-list-pancake.png")
+    win.open_story("ep3")
+    win.go_step(3)
+    shot("pancake-card-de.png")
+    win.scene.flip()
+    shot("pancake-card-en.png")
+    win.go_step(next(i for i, s in enumerate(win.steps) if s["type"] == "gap"))
+    entry = win.gap.entries[4]
+    entry.set_text("berzeugt")
+    entry.grab_focus()
+    entry.set_position(0)
+    win.gap.umlaut_bar.buttons[2].clicked()
+    shot("pancake-gap-umlaut-bar.png")
+    win.destroy()
+
+
+def make_voice_screenshots(outdir):
+    """BroDetective 1.4: the voice story on a throw-away save."""
+    os.makedirs(outdir, exist_ok=True)
+    tmp = tempfile.mkdtemp()
+    prog = Progress(os.path.join(tmp, "progress.json"))
+    prog.check_in()
+    win = AppWindow(progress=prog, check_in=False)
+    win.resize(1400, 900)
+    win.show_all()
+    settle()
+
+    def shot(name):
+        settle(450)
+        grab_window(win, os.path.join(outdir, name))
+        print("SHOT=" + name, flush=True)
+
+    prog.earn(200)
+    prog.unlock("ep4", 180)
+    win.update_coins()
+    win.show_main()
+    settle()
+    tile = win.main.tiles[-1]
+    scroller = tile.get_ancestor(Gtk.ScrolledWindow)
+    if scroller is not None:
+        adj = scroller.get_vadjustment()
+        adj.set_value(adj.get_upper() - adj.get_page_size())
+    shot("story-list-voice.png")
+    win.open_story("ep4")
+    win.go_step(0)
+    shot("voice-s1-lena.png")
+    win.go_step(1)
+    shot("voice-voicemail.png")
+    win.go_step(next(i for i, s in enumerate(win.steps) if s["type"] == "listen"))
+    win.listen.pick(0, (win.steps[win.pos()]["items"][0]["answer"] + 1) % 3)
+    win.listen.pick(0, win.steps[win.pos()]["items"][0]["answer"])
+    shot("voice-game-listen.png")
+    win.go_step(next(i for i, s in enumerate(win.steps) if s["type"] == "dictation"))
+    win.dictation.entries[0].set_text("Ich liege zu Hause im Bett")
+    win.dictation.entries[1].set_text("Die Glocken schlagen sex Mal")
+    win.dictation.check()
+    shot("voice-game-dictation.png")
+    win.go_step(next(i for i, s in enumerate(win.steps) if s["type"] == "speak"))
+    shot("voice-game-speak.png")
+    win.destroy()
+
+
+def make_v15_screenshots(outdir):
+    """BroDetective 1.5: German UI, home with Einrichten and bonus pictures."""
+    os.makedirs(outdir, exist_ok=True)
+    tmp = tempfile.mkdtemp()
+    prog = Progress(os.path.join(tmp, "progress.json"))
+    prog.check_in()
+    win = AppWindow(progress=prog, check_in=False)
+    win.resize(1400, 900)
+    win.show_all()
+    settle()
+
+    def shot(name):
+        settle(500)
+        grab_window(win, os.path.join(outdir, name))
+        print("SHOT=" + name, flush=True)
+
+    win.show_main()
+    shot("01-main-new-player.png")
+    win.open_story("ep0")
+    shot("02-story-gym-picture.png")
+    win.scene.flip()
+    shot("03-story-english.png")
+    win.go_step(next(i for i, st in enumerate(win.steps) if st["type"] == "gap"))
+    win.gap.on_hint(0, "length") if prog.coins >= HINT_LENGTH else None
+    item = win.gap.step["items"][1]
+    win.gap.entries[1].set_text(item["answers"][0])
+    shot("04-gap-three-per-page.png")
+    for st in win.steps:
+        if st["type"] == "scene":
+            prog.add_words_of("ep0", st)
+            prog.scene_payout("ep0", st)
+        else:
+            prog.game_payout("ep0", st, perfect=True)
+    win.go_step(len(win.steps))
+    shot("05-finish.png")
+    prog.earn(400)
+    prog.unlock("ep1", 0)
+    prog.buy_bonus("ep0", 20)
+    prog.unlock("ep4", 0)
+    prog.story("ep4")["finished"] = True     # as if played through
+    prog.buy_bonus("ep4", 20)
+    win.update_coins()
+    win.show_main()
+    shot("06-main-played-and-locked.png")
+    win.open_story("ep1")
+    win.go_step(3)
+    shot("07-ep1-taschenuhr.png")
+    win.go_step(8)
+    shot("08-ep1-gruenes-licht.png")
+    win.open_bonus("ep4")
+    shot("09-ep4-bonus-page.png")
+    win.show_home()
+    shot("10-home-einrichten-empty.png")
+    win.home.buttons["hat"].clicked()
+    win.home.buttons["lamp"].clicked()
+    win.home.buttons["poster"].clicked()
+    shot("11-home-einrichten-bought.png")
+    win.home.sections.set_visible_child_name("bilder")
+    shot("12-home-bonusbilder.png")
+    win.show_gallery("ep0")
+    shot("13-gallery-big.png")
+    win.gallery.next()
+    shot("14-gallery-weiter.png")
+    prog.earn(300)
+    prog.buy("plant")
+    prog.buy("cat")
+    win.update_coins()
+    win.show_home()
+    shot("15-home-stage-" + str(prog.home_stage()) + ".png")
+    win.show_main()
+    shot("16-main-bigger-home.png")
+    win.show_wordbook()
+    de = "sich abwechseln (wir wechseln uns ab)"
+    win.wordbook.select(de)
+    shot("17-woerterbuch.png")
+    win.wordbook.practise_current()
+    win.wordbook.q_entry.set_text("sich abwechseln")
+    win.wordbook.quiz_check()
+    shot("18-woerter-ueben-richtig.png")
+    win.wordbook.refresh()
+    win.show_ladder()
+    shot("20-alle-wohnungen.png")
+    win.destroy()
+
+
+def make_v16_screenshots(outdir):
+    """BroDetective 1.6: three shots on a throw-away save."""
+    os.makedirs(outdir, exist_ok=True)
+    tmp = tempfile.mkdtemp()
+    prog = Progress(os.path.join(tmp, "progress.json"))
+    prog.check_in()
+    win = AppWindow(progress=prog, check_in=False)
+    win.resize(1400, 900)
+    win.show_all()
+    settle()
+
+    def grab(name):
+        settle(500)
+        grab_window(win, os.path.join(outdir, name))
+        print("SHOT=" + name, flush=True)
+
+    win.show_main()
+    grab("01-main.png")
+    win.set_setting("theme", "winter")
+    win.show_main()
+    grab("02-winter-main.png")
+    win.set_setting("theme", "default")
+    win.show_ladder()
+    grab("03-traumhaus.png")
+    win.destroy()
+
+
+def self_test():
+    tmp = tempfile.mkdtemp()
+    win = AppWindow(progress=Progress(os.path.join(tmp, "p.json")))
+    win.show_all()
+    for story in win.stories:
+        win.progress.unlocked.append(story["id"])
+        win.open_story(story)
+        for pos in range(len(win.steps)):
+            win.go_step(pos)
+            settle(30)
+        win.go_step(len(win.steps))
+    print("WINDOW=ok coins=%d" % win.progress.coins, flush=True)
+    win.destroy()
+
+
+class BroDetectiveApp(Gtk.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID)
+        self.win = None
+
+    def do_activate(self):
+        if self.win is None:
+            self.win = AppWindow()
+            self.win.set_application(self)
+            self.win.connect("destroy", lambda *_: self.quit())
+            self.win.show_main()
+        else:
+            self.win.present()
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog=SLUG, description=APP_NAME + " — a detective story game for learning German.")
+    parser.add_argument("-v", "--version", action="store_true")
+    parser.add_argument("--reset", action="store_true",
+                        help="forget coins and progress")
+    parser.add_argument("--self-test", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--screenshots", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--screenshots-winter", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--screenshots-pancake", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--screenshots-voice", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--screenshots-15", default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--screenshots-16", default=None, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.version:
+        print(SLUG + " " + VERSION)
+        return
+    if args.reset:
+        Progress().reset()
+        print("Progress reset.")
+        return
+    if args.screenshots:
+        make_screenshots(args.screenshots)
+        return
+    if args.screenshots_winter:
+        make_winter_screenshots(args.screenshots_winter)
+        return
+    if args.screenshots_pancake:
+        make_pancake_screenshots(args.screenshots_pancake)
+        return
+    if args.screenshots_voice:
+        make_voice_screenshots(args.screenshots_voice)
+        return
+    if args.screenshots_15:
+        make_v15_screenshots(args.screenshots_15)
+        return
+    if args.screenshots_16:
+        make_v16_screenshots(args.screenshots_16)
+        return
+    if args.self_test:
+        self_test()
+        return
+    BroDetectiveApp().run(None)
+
+
+if __name__ == "__main__":
+    main()
