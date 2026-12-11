@@ -28,7 +28,7 @@ import re
 import sys
 import tempfile
 
-VERSION = "1.7.0"
+VERSION = "1.8.0"
 APP_ID = "io.github.tuxbros.BroDetective"
 APP_NAME = "BroDetective"
 SLUG = "brodetective"
@@ -981,6 +981,14 @@ THEMES = {
     "winter":  ("#e8f1f8", "#ffffff", "#17324d", "#4f6b85", "#3aa0d8", "#2f8fc4", "#7a5a00", "#1f7a33", "#b3261e", "#6b5310"),
 }
 THEME_LABELS = {"default": "Standard", "winter": "Winter ❄️"}
+# 1.8: the story text card per theme: (card, border, text, key words).
+# Standard keeps the warm cream card; Winter gets an icy card with navy text.
+STORY_CARD = {
+    "default": ("#f3ead8", "#c9b992", "#2b2418", "#6b2d5c"),   # cream, deep plum key words
+    "winter":  ("#eaf4fb", "#b6d2e8", "#14284a", "#1f5fa8"),   # icy, navy text, blue key words
+}
+STORY_LINE_HEIGHT = 1.5   # 1.8: line spacing of the story text (needs Pango 1.50+)
+STORY_ALT_DEFAULT = "Bild zur Geschichte"
 LADDER_NOTE = "Du musst kein Zuhause kaufen: Jonas zieht automatisch um, sobald du genug verdient hast."
 ABOUT_TITLE = "Über BroDetective"
 ABOUT_MADE_BY = "Erstellt von: Tux Bros"
@@ -1113,6 +1121,8 @@ entry.bro-write.bro-bad {{ border-color: {red}; }}
 .bro-trophy {{ font-size: 40px; }}
 .bro-trophy-empty {{ font-size: 30px; color: alpha({muted}, 0.6); }}
 .bro-trophy-name {{ font-size: 11px; color: {muted}; }}
+.bro-paper.bro-story-card {{ background-color: {story_bg}; border-color: {story_border}; }}
+.bro-paper.bro-story-card label {{ color: {story_ink}; }}
 """
 
 
@@ -1123,9 +1133,143 @@ _css_provider = {"p": None}
 def theme_css(name=None):
     name = name if name in THEMES else DEFAULT_THEME
     bg, card, fg, muted, accent, hover, gold, green, red, soft = THEMES[name]
+    story_bg, story_border, story_ink, _key = STORY_CARD.get(name, STORY_CARD[DEFAULT_THEME])
     return CSS.format(bg=bg, card=card, fg=fg, muted=muted, accent=accent,
                       accent_hover=hover, gold=gold, green=green, red=red, soft=soft,
-                      paper=PAPER, ink=INK)
+                      paper=PAPER, ink=INK, story_bg=story_bg,
+                      story_border=story_border, story_ink=story_ink)
+
+
+def key_colour():
+    """1.8: colour of the key words on the story card (plum on cream, blue on ice)."""
+    return STORY_CARD.get(THEME_CSS["name"], STORY_CARD[DEFAULT_THEME])[3]
+
+
+def _line_height_ok():
+    try:
+        return Pango.version_check(1, 50, 0) is None
+    except (AttributeError, TypeError):
+        return False
+
+
+LINE_HEIGHT_OK = _line_height_ok()
+
+
+def story_spacing(markup):
+    """Story text with about 1.5 line spacing (older Pango: normal spacing)."""
+    if not LINE_HEIGHT_OK:
+        return markup
+    return '<span line_height="{}">{}</span>'.format(STORY_LINE_HEIGHT, markup)
+
+
+_SENT_RE = re.compile(r"[^.!?…]+[.!?…]*")
+
+
+def key_word_markup(text, words, colour):
+    """1.8: Pango markup of a story text with its key words bold and in colour,
+    plus the byte ranges of those words (for the dotted underline).
+    A word is marked only in sentences that really use it (any form)."""
+    text = text or ""
+    esc = GLib.markup_escape_text
+    entries = []
+    for w in words or []:
+        de = word_parts(w)[0]
+        reqs = []
+        for form in word_forms(de):
+            reqs += _content_tokens(form)
+        if reqs:
+            entries.append((de, reqs))
+    marked = []
+    for sm in _SENT_RE.finditer(text):
+        sent = sm.group(0)
+        live = [reqs for de, reqs in entries if sentence_uses_word(sent, de)]
+        if not live:
+            continue
+        for m in WORD_RE.finditer(sent):
+            tok = fold(m.group(0))
+            for reqs in live:
+                if any(tok == r or (len(r) >= 3 and _token_found(r, [tok])) for r in reqs):
+                    marked.append((sm.start() + m.start(), sm.start() + m.end()))
+                    break
+    out, ranges, last = [], [], 0
+    for a, b in marked:
+        out.append(esc(text[last:a]))
+        out.append('<span weight="bold" foreground="{}">{}</span>'.format(colour, esc(text[a:b])))
+        ba = len(text[:a].encode("utf-8"))
+        ranges.append((ba, ba + len(text[a:b - 1].encode("utf-8"))))   # first and last letter
+        last = b
+    out.append(esc(text[last:]))
+    return "".join(out), ranges
+
+
+def _draw_key_dots(lab, cr):
+    """1.8: a dotted underline under the key words of a story text label."""
+    ranges = getattr(lab, "key_ranges", None)
+    if not ranges:
+        return False
+    layout = lab.get_layout()
+    lx, ly = lab.get_layout_offsets()
+    alloc = lab.get_allocation()
+    lx, ly = lx - alloc.x, ly - alloc.y
+    if lx < 0 or lx > alloc.width:
+        lx = 0
+    if ly < 0 or ly > alloc.height:
+        ly = 0
+    rgba = Gdk.RGBA()
+    if not rgba.parse(getattr(lab, "key_colour", "") or key_colour()):
+        return False
+    cr.set_source_rgba(rgba.red, rgba.green, rgba.blue, 0.9)
+    baselines = []
+    it = layout.get_iter()
+    while True:
+        baselines.append(it.get_baseline())
+        if not it.next_line():
+            break
+    scale = Pango.SCALE
+    text_len = len((layout.get_text() or "").encode("utf-8"))
+    for first, last_ch in ranges:
+        if last_ch >= text_len:
+            continue
+        r1 = layout.index_to_pos(first)
+        r2 = layout.index_to_pos(last_ch)
+        line = layout.index_to_line_x(first, False)[0]
+        if r1.y != r2.y or line >= len(baselines):
+            continue
+        x0 = lx + min(r1.x, r2.x) / scale
+        x1 = lx + max(r1.x, r2.x + r2.width) / scale
+        y = ly + baselines[line] / scale + 3.5
+        x = x0 + 1
+        while x <= x1 - 0.5:
+            cr.arc(x, y, 0.9, 0, 6.2832)
+            cr.fill()
+            x += 3.5
+    return False
+
+
+def set_story_text(lab, text, words=None):
+    """1.8: story text with ~1.5 line spacing; key words bold, coloured and
+    with a dotted underline."""
+    colour = key_colour()
+    markup, ranges = key_word_markup(text, words, colour)
+    lab.key_ranges, lab.key_colour = ranges, colour
+    lab.set_markup(story_spacing(markup))
+    if not getattr(lab, "key_dots", False):
+        lab.connect_after("draw", _draw_key_dots)
+        lab.key_dots = True
+    lab.queue_draw()
+
+
+def set_picture_alt(widget, alt):
+    """1.8: the scene picture tells screen readers (AT-SPI) what it shows."""
+    acc = widget.get_accessible()
+    if acc is None:
+        return
+    acc.set_name(alt)
+    acc.set_description(alt)
+    try:
+        acc.set_image_description(alt)
+    except (AttributeError, TypeError):
+        pass
 
 
 def apply_theme(name=None):
@@ -2324,6 +2468,7 @@ class ScenePage(Gtk.Box):
     def _face(self, name):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         box.get_style_context().add_class("bro-paper")
+        box.get_style_context().add_class("bro-story-card")   # 1.8: icy in Winter
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
         inner.set_border_width(16)
         box.pack_start(inner, True, True, 0)
@@ -2358,20 +2503,14 @@ class ScenePage(Gtk.Box):
         self.bonus_mode = bonus
         self.step = step
         self.picture.set_path(find_data_file("scenes/" + step["image"]))
+        # 1.8: picture description for screen readers
+        set_picture_alt(self.picture, step.get("alt") or "{}: {}".format(
+            STORY_ALT_DEFAULT, step.get("title_de", "")))
         self.de["title"].set_text(step["title_de"])
-        self.de["text"].set_text(step["de"])
         self.de["words"].set_text("")
         self.de["note"].set_text("")
         self.en["title"].set_text(step["title_en"])
-        self.en["text"].set_text(step["en"])
-        esc = GLib.markup_escape_text
-        parts = []
-        for w in step["words"]:
-            de, en, sk = word_parts(w)
-            parts.append("<b>{}</b> = {}{}".format(
-                esc(de), esc(en),
-                "   <i>SK: {}</i>".format(esc(sk)) if sk and self.win.slovak_on() else ""))
-        self.en["words"].set_markup("<b>Wichtige Wörter</b>\n" + "\n".join(parts))
+        self.render_text()
         note = step.get("note_en", "")
         self.en["note"].set_text("Grammatik: " + note if note else "")
         # 1.7: season line on the first card of an episode
@@ -2400,6 +2539,22 @@ class ScenePage(Gtk.Box):
             self.prev_btn.set_sensitive(index > 0)
             self.next_btn.set_label("Beenden" if index == total - 1 else "Weiter")
         self.win.refit()
+
+    def render_text(self):
+        """Story text and key words in the colours of the current theme."""
+        step = self.step
+        if not step:
+            return
+        set_story_text(self.de["text"], step["de"], step.get("words"))
+        set_story_text(self.en["text"], step["en"])
+        esc = GLib.markup_escape_text
+        parts = []
+        for w in step.get("words", []):
+            de, en, sk = word_parts(w)
+            parts.append('<span weight="bold" foreground="{}">{}</span> = {}{}'.format(
+                key_colour(), esc(de), esc(en),
+                "   <i>SK: {}</i>".format(esc(sk)) if sk and self.win.slovak_on() else ""))
+        self.en["words"].set_markup("<b>Wichtige Wörter</b>\n" + "\n".join(parts))
 
     def show_sound(self, step):
         rel = step.get("voicemail") or step.get("audio")
@@ -4239,6 +4394,7 @@ class AppWindow(Gtk.ApplicationWindow):
         self.progress.save()
         if key == "theme":
             apply_theme(value)
+            self.scene.render_text()   # 1.8: key word colours follow the theme
         if key == "slovak":
             self.refresh_slovak()
 

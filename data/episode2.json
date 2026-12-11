@@ -41,7 +41,8 @@
         ]
       ],
       "note_en": "als ob + verb at the end (weggeflogen ist). Written German often uses Konjunktiv II: als ob der Dieb weggeflogen wäre.",
-      "image": "winter1.jpg"
+      "image": "winter1.jpg",
+      "alt": "Der Christkindlmarkt ist weiß vom Schnee. Lena steht erschrocken an ihrem Stand, im Schnee führt nur eine Spur zum Stand."
     },
     {
       "type": "scene",
@@ -93,7 +94,8 @@
         ]
       ],
       "note_en": "Perfekt: ich habe geschlafen, ich habe gesehen; hatte = past of haben; vielleicht + verb second; separable verb: finde ... heraus",
-      "image": "winter2.jpg"
+      "image": "winter2.jpg",
+      "alt": "Jonas steht mit seinem Notizbuch auf dem Markt und spricht mit einem älteren Mann mit Hut und Schürze. Hinten brät ein Mann Maroni."
     },
     {
       "type": "scene",
@@ -140,7 +142,8 @@
         ]
       ],
       "note_en": "in die Hocke gehen; als ob + verb at the end (getragen hat); separable verb: schreibt ... auf",
-      "image": "winter3.jpg"
+      "image": "winter3.jpg",
+      "alt": "Jonas hockt neben der Spur im Schnee. Max misst die Tiefe mit einem Maßband, Tomáš schreibt die Zahlen auf, Lena schaut zu."
     },
     {
       "type": "scene",
@@ -197,7 +200,8 @@
         ]
       ],
       "note_en": "als ob + Perfekt. Austrian/South German: es hat ausgesehen, ist geschwebt (Germany: es sah aus, hat geschwebt)",
-      "image": "winter4.jpg"
+      "image": "winter4.jpg",
+      "alt": "Herr Gruber, der Nachtwächter, hält eine Laterne und zeigt zum Dach. In einer Denkblase schwebt ein kleiner weißer Geist, Jonas, Tomáš und Max hören zu."
     },
     {
       "type": "order",
@@ -290,7 +294,8 @@
         ]
       ],
       "note_en": "als ob + verb at the end (weiß); Perfekt with sein: ist ... gekommen",
-      "image": "winter5.jpg"
+      "image": "winter5.jpg",
+      "alt": "Lenas Katze Mausi läuft durch den Schnee und hinterlässt kleine Pfotenspuren. Jonas zeigt zum Dach, Lena steht neben ihrem Stand."
     },
     {
       "type": "scene",
@@ -332,7 +337,8 @@
         ]
       ],
       "note_en": "als ob + verb at the end (geht); Perfekt with sein: ist ... gegangen; Deshalb + verb second",
-      "image": "winter6.jpg"
+      "image": "winter6.jpg",
+      "alt": "Jonas, Max und Tomáš sitzen beim Punsch an einem runden Tisch. Jonas zeigt auf ein Foto von der Spur im Schnee."
     },
     {
       "type": "gap",
@@ -423,7 +429,8 @@
         ]
       ],
       "note_en": "Ich wollte + infinitive at the end; separable verb zurückbringen; Perfekt: ich habe gedacht",
-      "image": "winter7.jpg"
+      "image": "winter7.jpg",
+      "alt": "Florian steht mit gesenktem Kopf im Schnee. Jonas spricht mit ihm, Lena steht traurig daneben."
     },
     {
       "type": "scene",
@@ -475,7 +482,8 @@
         ]
       ],
       "note_en": "sich gewöhnen an + Akkusativ (an die Kälte); wenn + verb at the end (wenn du bei mir arbeitest)",
-      "image": "winter8.jpg"
+      "image": "winter8.jpg",
+      "alt": "Am Abend sitzen alle zusammen am Stand und trinken Punsch. Frau Wimmer umarmt Florian, Herr Wimmer, Lena, Jonas und Max lachen, Mausi sitzt auf dem Tisch."
     },
     {
       "type": "puzzle",
@@ -567,6 +575,7 @@
     "id": "bonus",
     "price": 20,
     "image": "bonus-ep2.jpg",
+    "alt": "Am Heiligabend schneit es leise. Mausi schläft in der leeren Geldkassette auf dem Tisch, Jonas streichelt sie vorsichtig.",
     "title_de": "Mausis Bett",
     "title_en": "Mausi's bed",
     "de": "Am Heiligabend ist der Christkindlmarkt ganz still, und es schneit leise. Lena schließt ihren Stand ab, aber Mausi ist nirgends zu sehen. Jonas sucht lange. Schließlich findet er die Katze: Sie schläft tief in der leeren Geldkassette auf dem Tisch. „Das Geld ist schon zu Hause“, sagt Lena und lächelt, „aber Mausi hat ein neues Bett.“ Jonas streichelt sie vorsichtig und flüstert: „Schlaf gut, Mausi.“",

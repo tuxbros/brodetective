@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.8.0 (2026-12-11)
+
+The picture and reading update. Made by Tux Bros.
+
+- **13 refreshed pictures** so the characters look the same in every case: Jonas, Tomáš
+  (blond buzz cut) and Max (the big bodybuilder) now match the Pilot everywhere
+  (`pilot1`, `pilot4`, `pilot5`, `scene7`, `winter3`, `winter4`, `winter6`, `winter8`,
+  `pal4`, `pal5`, `bonus-ep3`, `voice6`, `bonus-ep4`). Small picture mistakes are fixed
+  (a six-finger chalk print, a floor lamp in the gym, the plates on the 140 kg bar,
+  stray people and objects).
+- **Story card colours:** Standard keeps the warm cream card. Winter now has an icy card
+  with navy text, so the story reads well on the light Winter background.
+- **Easier reading:** the story text keeps its 1.6 size (17 px) and gets about 1.5 line
+  spacing. The key words of each card are marked right in the German text: bold, with a
+  dotted underline, in deep plum on the cream card and in blue (`#1F5FA8`) on the icy card.
+  The Wichtige Wörter list uses the same colour. No new settings.
+- **Picture descriptions:** every story and bonus picture (45 in total) has a short German
+  description (`"alt"` in `data/episode*.json`). The picture passes it to screen readers
+  as its accessible name and description (ATK / AT-SPI).
+- „Die Stimme am Telefon“ is now an autumn (Herbst) case, like its pictures with coats,
+  scarves and autumn leaves.
+
 ## 1.7.0 (2026-12-10)
 
 The Wörterbuch update. Made by Tux Bros.

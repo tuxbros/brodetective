@@ -104,7 +104,7 @@ Optional speech check for the speaking game:
 
 ## Install
 
-    sudo apt install ./brodetective_1.7.0_all.deb
+    sudo apt install ./brodetective_1.8.0_all.deb
 
 or without sudo, into `~/.local`:
 

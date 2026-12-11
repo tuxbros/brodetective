@@ -3,7 +3,7 @@
   "title_de": "Die Stimme am Telefon",
   "title_en": "The Voice on the Phone",
   "level": "A2",
-  "season": "fruehling",
+  "season": "herbst",
   "finish_en": "Jonas heard the clues in Karin's message, Lena got her grandma's book back, and the market now has a stall with doughnuts and pancakes.",
   "steps": [
     {
@@ -57,6 +57,7 @@
       ],
       "note_en": "verb second: Neben mir verkauft Karin ...; liegen (lying flat) vs. stehen (standing); Dative after an/auf for place: an meinem Stand, auf dem Tisch",
       "image": "voice1.jpg",
+      "alt": "Lena steht auf dem Markt an ihrem Stand mit Palatschinken und einem roten Buch. Sie gibt einem Kunden etwas, hinten sieht man eine Kirche.",
       "audio": "ep4/s1-lena.ogg"
     },
     {
@@ -110,6 +111,7 @@
       ],
       "note_en": "time phrase first, then the verb: Kurz nach sechs klingelt ...; zu Hause = at home (nach Hause = going home); Präteritum war: Gestern war sie noch fit",
       "image": "voice2.jpg",
+      "alt": "Lena hört am Handy eine Nachricht und schaut besorgt. Auf ihrem Tisch liegt weißer Zucker an der Stelle, wo das Buch war.",
       "voicemail": "ep4/voicemail.ogg"
     },
     {
@@ -227,7 +229,8 @@
         ]
       ],
       "note_en": "separable verbs: rufe ... an, hört ... zu; mit + Dative plural: mit geschlossenen Augen; es gibt + Akkusativ: keine Bim",
-      "image": "voice3.jpg"
+      "image": "voice3.jpg",
+      "alt": "Jonas hört die Nachricht am Handy, Lena steht neben ihm. Hinter ihnen fährt eine rote Straßenbahn über den Markt."
     },
     {
       "type": "scene",
@@ -274,7 +277,8 @@
         ]
       ],
       "note_en": "separable verb: spielt ... ab; sechs Mal = six times; Präteritum war: Das war um sechs Uhr; am Markt = an dem Markt",
-      "image": "voice4.jpg"
+      "image": "voice4.jpg",
+      "alt": "Jonas hält sein Handy und zeigt zum Kirchturm mit der Uhr und den Glocken. Lena hört aufmerksam zu, überall liegen Herbstblätter."
     },
     {
       "type": "order",
@@ -352,7 +356,8 @@
         ]
       ],
       "note_en": "Perfekt with haben: sie hat gelogen (lügen is irregular); possessive ihren Namen (masculine Akkusativ); jeden Tag (Akkusativ for time)",
-      "image": "voice5.jpg"
+      "image": "voice5.jpg",
+      "alt": "Am Würstelstand zeigt ein lachender Verkäufer eine Käsekrainer. Jonas und Lena sprechen mit ihm."
     },
     {
       "type": "scene",
@@ -399,7 +404,8 @@
         ]
       ],
       "note_en": "etwas + adjective as a noun: etwas Schweres; in + Dative for time: in dreißig Minuten; am Samstag = on Saturday; um halb sieben = at half past six (half before seven!)",
-      "image": "voice6.jpg"
+      "image": "voice6.jpg",
+      "alt": "Max steht in der offenen Tür vom Studio und erzählt etwas. Jonas und Lena hören zu, draußen liegen Herbstblätter."
     },
     {
       "type": "gap",
@@ -526,7 +532,8 @@
         ]
       ],
       "note_en": "Genitive s: Karins Krapfen; kein ... mehr = no more; Präteritum of modal verbs: ich wollte ... lernen (infinitive at the end); compound noun: das Palatschinken-Rezept (the last word gives the gender)",
-      "image": "voice7.jpg"
+      "image": "voice7.jpg",
+      "alt": "Lena telefoniert traurig mit Karin. Auf dem Tisch vor ihr liegt ein Krapfen mit Puderzucker."
     },
     {
       "type": "scene",
@@ -568,7 +575,8 @@
         ]
       ],
       "note_en": "separable verb: gibt ... zurück; the first: den ersten Krapfen (masculine Akkusativ), den ersten Palatschinken; zugleich = at the same time",
-      "image": "voice8.jpg"
+      "image": "voice8.jpg",
+      "alt": "Am Stand gibt Karin das rote Buch zurück, Lena lächelt. Jonas hält einen Teller mit einem Krapfen und einem Palatschinken."
     },
     {
       "type": "puzzle",
@@ -714,6 +722,7 @@
     "id": "bonus",
     "price": 20,
     "image": "bonus-ep4.jpg",
+    "alt": "Lena und Karin stehen lachend an ihrem gemeinsamen Stand mit Krapfen und Palatschinken. Max hält einen Teller voll und lacht mit Jonas.",
     "title_de": "Ein Rezept mehr",
     "title_en": "One more recipe",
     "de": "Eine Woche später hängt ein neues Schild über unserem Stand: „Krapfen & Palatschinken“. Vor dem Stand wartet eine lange Schlange. Karin und ich arbeiten jetzt gemeinsam. Sie backt die Krapfen, ich mache die Palatschinken. Am Abend schlage ich Omas rotes Buch auf. Auf eine leere Seite schreibt Karin ihr Krapfen-Rezept. „Jetzt hat das Buch ein Rezept mehr“, sagt sie und lächelt. Dann kommen Jonas und Max vorbei. Max kauft drei Krapfen und zwei Palatschinken. „Fürs Training“, sagt er. Jonas lacht: „Max, das ist kein Training. Das ist ein Festessen.“",

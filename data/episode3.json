@@ -61,7 +61,8 @@
         ]
       ],
       "note_en": "Perfekt: hat ... gemacht, in den Kühlschrank gestellt; separable verb: macht ... aus; time phrases Um zehn Uhr / Um sieben Uhr + verb second",
-      "image": "pal1.jpg"
+      "image": "pal1.jpg",
+      "alt": "Im Stadtgym ist der Kühlschrank leer, nur ein Tablett liegt darin. Lena hält erschrocken die Hände vor den Mund, Jonas riecht an etwas Orangem vom Griff."
     },
     {
       "type": "scene",
@@ -138,7 +139,8 @@
         ]
       ],
       "note_en": "separable verb: beißt ... hinein; hört auf zu + infinitive; Perfekt: hat ... ausgetauscht; Dative plural: für die Sportler",
-      "image": "pal2.jpg"
+      "image": "pal2.jpg",
+      "alt": "Auf dem Tisch liegt ein Tablett voller Palatschinken. Max beißt in einen hinein, Jonas schreibt in sein Notizbuch, Lena schaut zu."
     },
     {
       "type": "scene",
@@ -190,7 +192,8 @@
         ]
       ],
       "note_en": "relative clause with the verb at the end: die ich heute gegessen habe; nie + mit (ich hebe nie mit Gürtel); Gürtel is masculine (der Gürtel, dem Gürtel)",
-      "image": "pal3.jpg"
+      "image": "pal3.jpg",
+      "alt": "Max ist ganz rot im Gesicht und zeigt einen Kassenzettel. Vor ihm liegt ein schwarzer Gürtel mit einem großen „M“, Lena, Jonas und Tomáš schauen ihn an."
     },
     {
       "type": "scene",
@@ -242,7 +245,8 @@
         ]
       ],
       "note_en": "imperative: Leg deine Hand daneben; sich (Dative) anschauen: schaut sich den Kühlschrank an; derselben Person (feminine Dative); separable verb: atmet ... aus",
-      "image": "pal4.jpg"
+      "image": "pal4.jpg",
+      "alt": "An der Kühlschranktür ist ein großer weißer Handabdruck aus Kreide. Max legt seine Hand daneben, Jonas vergleicht die Hände mit einer Lupe."
     },
     {
       "type": "order",
@@ -360,7 +364,8 @@
         ]
       ],
       "note_en": "Perfekt with a separable verb: hat sie herausgerissen; Da war das Licht schon aus (verb second after Da); nach dem + Dative; mit Absicht; also + verb second: Markus war also hier",
-      "image": "pal5.jpg"
+      "image": "pal5.jpg",
+      "alt": "Jonas hockt neben dem Mistkübel und liest eine Seite aus dem Trainingsbuch. Tomáš zeigt auf die Langhantel mit 140 Kilo, an der Wand hängt eine Tafel."
     },
     {
       "type": "scene",
@@ -442,7 +447,8 @@
         ]
       ],
       "note_en": "Negation with kein: kein Topfen, kein Hafer, keine einzige Zutat; passen zu + Dative; gegen ... austauschen; Perfekt: hat ... gekauft",
-      "image": "pal6.jpg"
+      "image": "pal6.jpg",
+      "alt": "Lena zeigt ihre Rezeptkarte. Jonas liest das Etikett auf einem Bäckerei-Sackerl, vor ihnen stehen Palatschinken und ein Glas Marmelade."
     },
     {
       "type": "gap",
@@ -558,7 +564,8 @@
         ]
       ],
       "note_en": "folgen + Dative: folgt einer Spur; wenn + verb at the end, then inversion: Wenn ... schlecht sind, nimmt er mein Team; vertrauen + Dative: ich habe dir vertraut; Präteritum: war",
-      "image": "pal7.jpg"
+      "image": "pal7.jpg",
+      "alt": "Im kalten Kühlraum öffnet ein großer Mann im schwarzen Hoodie eine blaue Sporttasche voller Palatschinken. Jonas und Lena stehen daneben."
     },
     {
       "type": "scene",
@@ -610,7 +617,8 @@
         ]
       ],
       "note_en": "Perfekt with haben: ich habe es euch gesagt; Dative euch; Max gewinnt den Farmer's Walk (Akkusativ); jetzt bin ich es",
-      "image": "pal8.jpg"
+      "image": "pal8.jpg",
+      "alt": "Am Kraft-Abend ist das Gym voll. Lena umarmt Jonas, Max hebt jubelnd die Arme, und ein älterer Herr im Anzug probiert einen Palatschinken."
     },
     {
       "type": "puzzle",
@@ -700,6 +708,7 @@
     "id": "bonus",
     "price": 20,
     "image": "bonus-ep3.jpg",
+    "alt": "Max isst den letzten Palatschinken, auf dem Tablett liegen nur noch Krümel. Jonas und Tomáš lachen neben ihm.",
     "title_de": "Der letzte Beweis",
     "title_en": "The last piece of evidence",
     "de": "Nach dem Wettkampf sitzt Max allein am Tisch. Das Tablett ist fast leer, nur ein paar Krümel liegen noch darauf. „Max!“, ruft Lena. „Hast du wirklich alle Beweise gegessen?“ Max kaut, schluckt und grinst. „Ein guter Detektiv lässt nichts zurück“, sagt er. Jonas lacht und schüttelt den Kopf. „Beim nächsten Fall bleiben die Beweise im Kühlschrank“, sagt er. Max seufzt: „Auch die süßen?“",

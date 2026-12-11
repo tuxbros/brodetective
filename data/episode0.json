@@ -37,7 +37,8 @@
         ]
       ],
       "note_en": "separable verb split (wir wechseln uns ab); Jetzt + verb second; deshalb + verb second",
-      "image": "pilot1.jpg"
+      "image": "pilot1.jpg",
+      "alt": "Im Fitnessstudio: Tomáš liegt auf der Bank und drückt die Langhantel. Jonas steht mit einem Handtuch daneben und wartet, hinten trainiert ein Mann mit Kurzhanteln."
     },
     {
       "type": "scene",
@@ -69,7 +70,8 @@
         ]
       ],
       "note_en": "als ob + conjugated verb at the end; weil + verb-final. Written German often uses Konjunktiv II: als ob er einen Geist gesehen hätte.",
-      "image": "pilot2.jpg"
+      "image": "pilot2.jpg",
+      "alt": "Max kommt aufgeregt durch die Tür beim Notausgang und zeigt nach hinten. Jonas und Tomáš schauen ihn überrascht an."
     },
     {
       "type": "scene",
@@ -106,7 +108,8 @@
         ]
       ],
       "note_en": "dass + verb-final (Perfekt: gestohlen hat); dative ihm; Dann + verb second; mit Geduld",
-      "image": "pilot3.jpg"
+      "image": "pilot3.jpg",
+      "alt": "Lena kommt mit einem Sackerl voller Semmeln herein. Jonas legt Max ruhig die Hand auf die Schulter, Max schaut traurig."
     },
     {
       "type": "scene",
@@ -148,7 +151,8 @@
         ]
       ],
       "note_en": "mit + dative (mit Max ... zum Notausgang); Dort + verb second; relative clauses with verb at the end",
-      "image": "pilot4.jpg"
+      "image": "pilot4.jpg",
+      "alt": "Jonas hockt auf dem Boden und sieht zwei schwarze Streifen, die zum Empfang führen. Tomáš hebt lachend die Hände, Max steht mit verschränkten Armen daneben."
     },
     {
       "type": "order",
@@ -216,7 +220,8 @@
         ]
       ],
       "note_en": "separable verb split (holt ... hervor); dative dir, ihm; verb-final in zu-Infinitiv; Austrian/South German: ist gestanden (Germany: hat gestanden / stand)",
-      "image": "pilot5.jpg"
+      "image": "pilot5.jpg",
+      "alt": "Am Empfang gibt Frau Huber Max seine schwarze Sporttasche zurück. Jonas und Lena stehen lächelnd neben ihm."
     },
     {
       "type": "scene",
@@ -248,7 +253,8 @@
         ]
       ],
       "note_en": "als ob + conjugated verb at the end; wehtun split; dative mir, ihm; ausnahmsweise + verb second",
-      "image": "pilot6.jpg"
+      "image": "pilot6.jpg",
+      "alt": "Max sitzt erschöpft auf der Bank und hält seine Tasche fest. Lena reicht ihm eine Semmel, Jonas und Tomáš lachen."
     },
     {
       "type": "gap",
@@ -334,7 +340,8 @@
         ]
       ],
       "note_en": "Perfekt (hast ... gerettet); jemandem den Tag retten (dative: Max); sollte + infinitive; set phrase Verantwortung übernehmen",
-      "image": "pilot7.jpg"
+      "image": "pilot7.jpg",
+      "alt": "Vor dem Fitnessstudio zeigt Lena fröhlich auf Jonas. Jonas kratzt sich verlegen am Kopf und lacht."
     },
     {
       "type": "scene",
@@ -366,7 +373,8 @@
         ]
       ],
       "note_en": "ob / weil + verb-final (incl. modal: werden soll, werden will); Dann + verb second; ihn",
-      "image": "pilot8.jpg"
+      "image": "pilot8.jpg",
+      "alt": "Am Abend hängt Jonas einen Zettel an die Tür seiner kleinen Wohnung. Im Zimmer stehen nur ein Tisch, ein Stuhl und eine Sporttasche."
     },
     {
       "type": "puzzle",
@@ -457,6 +465,7 @@
     "id": "bonus",
     "price": 20,
     "image": "bonus-ep0.jpg",
+    "alt": "Max und Tomáš stehen lachend an Jonas' Tür. Max hält eine alte Lupe hoch, Jonas freut sich über das Geschenk.",
     "title_de": "Ein Geschenk",
     "title_en": "A present",
     "de": "Am Sonntag klingeln Tomáš und Max an Jonas' Tür. Sie haben ihm ein Geschenk mitgebracht: eine alte Lupe vom Flohmarkt. „Falls Max wieder einmal seine Tasche verliert, weißt du ja, was zu tun ist“, sagt Tomáš und grinst. Jonas lacht und legt die Lupe auf den fast leeren Tisch, gleich neben sein Notizbuch.",
