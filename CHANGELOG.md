@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.1 (2026-12-12)
+
+A small fix. Made by Tux Bros.
+
+- **Wörterbuch:** fixed the Wörterbuch button not opening once you had collected at
+  least one word. The dictionary and the „Wörter üben“ tab now open as before.
+
 ## 1.8.0 (2026-12-11)
 
 The picture and reading update. Made by Tux Bros.

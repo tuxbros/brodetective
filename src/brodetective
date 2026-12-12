@@ -28,7 +28,7 @@ import re
 import sys
 import tempfile
 
-VERSION = "1.8.0"
+VERSION = "1.8.1"
 APP_ID = "io.github.tuxbros.BroDetective"
 APP_NAME = "BroDetective"
 SLUG = "brodetective"
@@ -3788,7 +3788,7 @@ class WordBookPage(Gtk.Box):
             name = label("", "bro-h2", wrap=True)
             name.set_markup(word_markup(de))
             box.pack_start(name, True, True, 0)
-            box.pack_end(label(w["en"], "bro-sub"), False, False, 0)
+            box.pack_end(label(p.words[de]["en"], "bro-sub"), False, False, 0)
             row.add(box)
             row.de = de
             self.listbox.add(row)
